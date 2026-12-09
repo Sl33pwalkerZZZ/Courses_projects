@@ -16,8 +16,12 @@ export function AssignmentRubric() {
 }
 
 export default function AssignmentInstructions({ assignment }) {
+  // Only existing blank lines define paragraphs. Keep separator bytes as text:
+  // textContent retains the original plain text; no guessed headings or requirements.
+  const blocks = typeof assignment.description === 'string' ? assignment.description.split(/(\r?\n[ \t]*\r?\n(?:[ \t]*\r?\n)*)/) : []
   return <div className="assignment-instructions">
-    <p className="assignment-instructions-text">{assignment.description}</p>
+    <div className="assignment-instructions-text">{blocks.map((text, index) => !text ? null
+      : /^(?:\r?\n[ \t]*){2,}$/.test(text) ? text : <p key={index}>{text}</p>)}</div>
     {assignment.learning_activity === 'final_media_project' && <AssignmentRubric />}
   </div>
 }

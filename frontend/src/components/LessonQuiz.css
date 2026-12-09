@@ -93,3 +93,28 @@
 .quiz-history-summary { padding: 16px; border-radius: 12px; background: var(--surface); }
 .quiz-step-actions { gap: 20px; }
 @media(max-width: 600px) { .lesson-quiz { padding: 20px 14px; } .quiz-feedback-question { padding: 16px; } .quiz-score-card { padding: 16px; } .quiz-choice { padding: 14px; } }
+
+/* D6.4: compact assessment controls, not another decorative card. */
+.quiz-header { margin-block-end: 12px; padding-block-end: 12px; }
+.quiz-header h2 { margin: 0; font-size: clamp(1.2rem, 2vw, 1.6rem); }
+.quiz-count { margin: 6px 0 0; color: var(--v2-text-muted); font-size: .875rem; }
+.quiz-header svg { margin-block-start: 2px; }
+.quiz-guidance { margin-block: 0 12px; }
+.quiz-guidance summary, .quiz-question-map summary { min-height: 44px; cursor: pointer; color: var(--v2-link); font-size: .875rem; line-height: 1.6; }
+.quiz-guidance summary { padding-block: 10px; }
+.quiz-guidance .quiz-independent-note { margin-block: 8px; }
+.quiz-question-map { margin-block: 12px 20px; }
+.quiz-question-map summary { display: none; }
+.quiz-question-map summary span { display: block; margin-block-start: 4px; color: var(--v2-text-muted); overflow-wrap: anywhere; }
+.quiz-question-map .quiz-question-navigation { margin-block: 0; }
+.lesson-workspace .quiz-question-navigation button.is-answered { border-color: var(--v2-control-border); color: var(--v2-text); }
+.lesson-workspace .quiz-question-navigation button[aria-current] { border-color: var(--v2-link); color: var(--v2-link); background: var(--v2-soft-accent); }
+.quiz-guidance summary:focus-visible, .quiz-question-map summary:focus-visible, .quiz-question-navigation button:focus-visible { outline: 3px solid var(--v2-focus); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .quiz-header { gap: 8px; }
+  .quiz-question-map { border-block: 1px solid var(--v2-border); }
+  .quiz-question-map summary { display: list-item; padding-block: 10px; }
+  .quiz-question-map .quiz-question-navigation { padding-block: 8px 14px; }
+  .quiz-progress { margin-block: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .lesson-quiz .quiz-choice { transition: none; } }

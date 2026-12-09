@@ -1,4 +1,41 @@
 {
+  "studioFeedback": {
+    "saved": "Changes saved.",
+    "notSaved": "Changes were not saved. Check the error message."
+  },
+  "studioAssessment": {
+    "conflict": "The submission changed. Copy your feedback before reloading and check the current version before deciding again.",
+    "assignmentLocks": "Assignments with submissions cannot be changed. The server checks this when saving.",
+    "noQuestions": "Add the first question and mark the correct answers. Check the passing threshold before saving.",
+    "discard": "Quiz or assignment changes are unsaved, or a save is pending. Leave and discard the draft?",
+    "discardReview": "Feedback is unsaved, or a review is pending. Leave and discard changes?",
+    "unsaved": "You have unsaved changes.",
+    "saved": "No unsaved changes.",
+    "submissionId": "Submission #{{id}}",
+    "newerVersion": "A newer version exists"
+  },
+  "studioEditors": {
+    "moduleLessons": "Lessons in module: {{module}}",
+    "lessonUnsaved": "This lesson has unsaved changes.",
+    "lessonSaved": "This lesson has no unsaved changes.",
+    "noAttachments": "No files are attached to this lesson yet.",
+    "kind": {
+      "video": "Video",
+      "audio": "Audio",
+      "vtt": "WebVTT",
+      "srt": "SRT"
+    }
+  },
+  "studioDashboard": {
+    "summary": "Course summary",
+    "attention": "Needs attention",
+    "reviewWork": "Review submissions",
+    "reviewCourses": "Review publication requests",
+    "awaitingModerator": "Awaiting a moderator’s decision.",
+    "noPending": "No pending submissions or publication requests.",
+    "countsUnavailable": "Queue counts are not available.",
+    "statusHint": "Draft describes publication visibility. Review-request status is shown in Publication."
+  },
   "meta": {
     "title": "AI Courses — a library of new knowledge",
     "description": "Practical courses in artificial intelligence: LLMs, automation, knowledge management, and digital productivity."
@@ -283,11 +320,19 @@
     "copyright": "© {{year}} AI Courses. Educational project."
   },
   "profile": {
+    "noContinuation": "There is no next lesson available to continue. Open a course curriculum below.",
+    "continueLesson": "Continue {{course}}: {{lesson}}",
+    "error": "Account details could not be loaded. Other sections load independently.",
+    "refreshAccount": "Refresh account details",
+    "refreshCourses": "Refresh courses and progress",
+    "signIn": "Sign in to open your profile.",
+    "lastConfirmed": "Showing the last successfully loaded data.",
+    "accessError": "Access to this section could not be confirmed. Check your current session.",
+    "coursesError": "Your courses and progress could not be loaded. Please retry.",
     "eyebrow": "YOUR LEARNING SPACE",
     "coursesTitle": "My learning",
     "coursesDescription": "Follow your progress and continue from your next lesson.",
     "errorTitle": "Your account could not be loaded",
-    "error": "Try again, or sign in again if your session has expired.",
     "emptyTitle": "Your next chapter starts here",
     "emptyDescription": "Explore the catalog and enroll in a course that interests you.",
     "role": "Role",
@@ -386,6 +431,9 @@
     "editModerationHint": "Saving changes sends your review for moderation again, including previously approved reviews."
   },
   "quiz": {
+    "instructionsTitle": "Quiz instructions and requirements",
+    "questionCount_one": "{{count}} question",
+    "questionCount_other": "{{count}} questions",
     "certificateNote": "A certificate confirms separate course requirements. Completing lessons or passing a test alone does not issue a certificate. See the course page for requirements and availability.",
     "knowledgeCheck": "Knowledge check",
     "loading": "Loading knowledge check…",
@@ -537,14 +585,23 @@
     "attachmentFallback": "Separate materials block"
   },
   "assignmentSubmission": {
+    "rubricPartial": "Showing available scores. A complete total is not available yet.",
+    "removeFileNamed": "Remove file: {{filename}}",
+    "pending": "Submitting your work. Please wait; your draft will be kept if submission fails.",
     "title": "Assignment submission",
     "preview": "Instructor preview: only enrolled students can submit work.",
     "history": "Submission history",
     "revision": "Revision {{number}}",
     "submittedAt": "Submitted",
     "reviewedAt": "Reviewed",
-    "status": {"draft": "Ready for submission", "pending": "Awaiting review", "approved": "Approved", "rejected": "Changes requested"},
-    "feedback": "Instructor feedback", "rubricTotal": "Rubric score: {{total}} of 100",
+    "status": {
+      "draft": "Ready for submission",
+      "pending": "Awaiting review",
+      "approved": "Approved",
+      "rejected": "Changes requested"
+    },
+    "feedback": "Instructor feedback",
+    "rubricTotal": "Rubric score: {{total}} of 100",
     "textLabel": "Your response",
     "filesLabel": "Files (optional when text is sufficient)",
     "fileRules": "PDF, DOCX, PPTX, XLSX, CSV, TXT, PNG, JPG, WEBP or MP4. Up to 5 files; documents and images up to 10 MB each, MP4 up to 50 MB; 100 MB total.",
@@ -558,7 +615,18 @@
     "download": "Download {{filename}}",
     "loadError": "Could not load submission history.",
     "accessError": "Active course enrollment is required to submit work.",
-    "error": {"empty": "Add a response or a file.", "fileRequired": "Attach at least one file for this assignment.", "tooMany": "Select no more than five files.", "fileSize": "A file exceeds the allowed size.", "totalSize": "Combined file size cannot exceed 100 MB.", "fileType": "Choose a supported file format.", "invalid": "The submission or a file failed validation. Check formats and size limits.", "conflict": "This work has already been submitted or changed. Reload the page.", "submit": "The submission could not be sent. Please try again.", "download": "Could not download this file."}
+    "error": {
+      "empty": "Add a response or a file.",
+      "fileRequired": "Attach at least one file for this assignment.",
+      "tooMany": "Select no more than five files.",
+      "fileSize": "A file exceeds the allowed size.",
+      "totalSize": "Combined file size cannot exceed 100 MB.",
+      "fileType": "Choose a supported file format.",
+      "invalid": "The submission or a file failed validation. Check formats and size limits.",
+      "conflict": "This work has already been submitted or changed. Reload the page.",
+      "submit": "The submission could not be sent. Please try again.",
+      "download": "Could not download this file."
+    }
   },
   "selectionMap": {
     "title": "AI service selection map",
@@ -628,12 +696,16 @@
     "loadError": "Preview could not be loaded. Check your staff permissions or retry."
   },
   "instructorStudio": {
+    "attachmentUploadRules": "MP3/WAV: up to 20 MB; SRT/WebVTT: up to 1 MB. The MP4 limit depends on server settings. Audio and video need a transcript; all files need a source.",
+    "imageUploadRules": "PNG, JPEG or WebP: up to 5 MB and 16 million pixels. Informative images need a description.",
+    "wordUploadRules": "A DOCX file up to 10 MB.",
+
     "quizAuthoring": {
       "invalidPassing": "Passing percentage must be a whole number from 0 to 100.",
       "single": "Select exactly one correct choice.",
       "multiple": "Select all correct choices (at least one). Only an exact set match earns credit.",
       "answerPolicy": "Keys and explanations are hidden before submission. After submission, students see feedback for their own attempt. Published quizzes and quizzes with attempts cannot be edited."
-},
+    },
     "assignmentAuthoring": {
       "activityLabel": "Assignment format",
       "descriptionHint": "The assignment name and instructions are saved together. Start with the assignment name; students see the complete text.",
@@ -675,13 +747,13 @@
       "existingText": "The first heading will be inserted before your existing text. That text stays in the first section; the new text below is added after it.",
       "pending": "Add the pending section to the lesson or clear both fields before saving.",
       "errors": {
-            "heading": "Enter a unique, nonempty single-line heading up to 255 characters. It must not match a standalone paragraph or unresolved media anchor.",
-            "text": "Enter section text. The first section can use the existing lesson text.",
-            "structure": "Resolve heading errors first. For legacy section identifiers or teaching blocks, continue using the existing text editor.",
-            "limit": "A lesson can contain at most 100 sections.",
-            "server": "Section not saved: check unique ordered headings, section text and media anchors."
+        "heading": "Enter a unique, nonempty single-line heading up to 255 characters. It must not match a standalone paragraph or unresolved media anchor.",
+        "text": "Enter section text. The first section can use the existing lesson text.",
+        "structure": "Resolve heading errors first. For legacy section identifiers or teaching blocks, continue using the existing text editor.",
+        "limit": "A lesson can contain at most 100 sections.",
+        "server": "Section not saved: check unique ordered headings, section text and media anchors."
       }
-},
+    },
     "sectionRenameHint": "Renaming updates this heading and its media anchors on Save draft. Add new sections below.",
     "noStructuredSections": "No structured sections. Add the first section or keep editing plain text.",
     "sectionHeading": "Section heading",
@@ -689,11 +761,16 @@
     "noSectionMedia": "No media placed after this section.",
     "unresolvedPlacements": "Unresolved media placements",
     "noPlacement": "No section anchor",
-
+    "discardCourseChanges": "Discard unsaved course details and leave the editor?",
+    "courseUnsaved": "Course details have unsaved changes.",
+    "courseSaved": "Course details have no unsaved changes.",
     "discardLessonChanges": "Discard unsaved lesson changes and leave the editor?",
     "refreshingWorkspace": "Refreshing course…",
     "assignmentReview": {
-      "answerLabels": {"service": "Service", "result": "Result"},
+      "answerLabels": {
+        "service": "Service",
+        "result": "Result"
+      },
       "intro": "Review submitted practical work for your courses. Drafts remain private to students.",
       "filter": "Submission status",
       "all": "All statuses",
@@ -708,7 +785,15 @@
       "reopen": "Reopen for a new revision",
       "reopenConfirm": "Reopen this assignment? The approved revision stays in history but will no longer count as current completion evidence.",
       "reopened": "A draft for a new revision was created.",
-      "rubricScoreError": "Enter a whole-number score from 0 to 25 for each criterion.", "rubricTitle": "Final project rubric (100 points)", "rubric": {"completeness": "Completeness", "application": "Application of concepts and tools", "quality": "Result quality", "documentation": "Explanation, documentation and reproducibility"}, "rubricTotal": "Total points: {{total}} of 100"
+      "rubricScoreError": "Enter a whole-number score from 0 to 25 for each criterion.",
+      "rubricTitle": "Final project rubric (100 points)",
+      "rubric": {
+        "completeness": "Completeness",
+        "application": "Application of concepts and tools",
+        "quality": "Result quality",
+        "documentation": "Explanation, documentation and reproducibility"
+      },
+      "rubricTotal": "Total points: {{total}} of 100"
     },
     "accessDenied": "Access denied",
     "returnToCourses": "Return to courses",
@@ -825,15 +910,15 @@
       "recommendations": "Recommendations — not publication blockers",
       "recommendationText": "Use the student preview to check readability, navigation, media, captions and practical instructions. These recommendations add no server publication requirements.",
       "actions": {
-            "title": "Complete the title in course settings.",
-            "description": "Complete the description in course settings.",
-            "curriculum": "Add lessons and ensure every module contains at least one lesson.",
-            "lesson_content": "Open the curriculum: every lesson needs a title and nonempty main text.",
-            "assessment": "Add at least one quiz. Check every quiz: questions, choices, answer keys and passing percentage.",
-            "source_reviewed": "Review source facts and references, then confirm below.",
-            "assessment_reviewed": "Review questions and answer keys in Assessment, then confirm below."
+        "title": "Complete the title in course settings.",
+        "description": "Complete the description in course settings.",
+        "curriculum": "Add lessons and ensure every module contains at least one lesson.",
+        "lesson_content": "Open the curriculum: every lesson needs a title and nonempty main text.",
+        "assessment": "Add at least one quiz. Check every quiz: questions, choices, answer keys and passing percentage.",
+        "source_reviewed": "Review source facts and references, then confirm below.",
+        "assessment_reviewed": "Review questions and answer keys in Assessment, then confirm below."
       }
-},
+    },
     "publicationHint": "Review the source and assessment, then request administrator approval. This does not publish immediately.",
     "complete": "Complete",
     "incomplete": "Incomplete",
@@ -966,8 +1051,7 @@
       "approveSuccess": "Application approved. Course access has been granted.",
       "rejectSuccess": "Application rejected."
     }
-  }
-,
+  },
   "certificates": {
     "myTitle": "My certificates",
     "courseTitle": "Course certificate",
@@ -1106,5 +1190,14 @@
     "rateLimit": "Too many requests. Please wait a little and try again.",
     "unavailable": "AI Guide is temporarily unavailable. Please try again later.",
     "error": "Could not get an answer. Your question is preserved — please try sending it again."
+  },
+  "studioPublication": {
+    "invalidLesson": "The linked lesson is unavailable or ambiguous. Choose a lesson from this course.",
+    "stale": "The course changed after the request: its assessment acknowledgement is no longer current. An administrator must reject this pending request before you can request a new review.",
+    "incomplete": "Readiness data is incomplete. Refresh the checklist before requesting publication.",
+    "resolve": "Open the relevant editor",
+    "requestSaved": "Review requested. The course is not published; an administrator must make a decision.",
+    "adminHint": "Approval rechecks the saved course and request fingerprint. If the course changed, reject this request with an explanation and ask the author to submit a new one.",
+    "unverified": "The checklist below is the last loaded snapshot. Readiness is unverified until refresh succeeds."
   }
 }

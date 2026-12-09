@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useMediaQuery, useReducedMotion } from '../../hooks/useMotionPreferences'
 import { ASCII_COLUMNS, ASCII_ROWS, STATIC_ASCII_FRAME, createAsciiFrame } from '../../utils/asciiLearning'
+import { createAsciiRenderer } from '../../utils/asciiCanvas'
 import './AsciiLearning.css'
 
 export default function AsciiLearning() {
@@ -16,6 +17,7 @@ export default function AsciiLearning() {
     if (!host || !canvas || staticMode) return
     const context = canvas.getContext('2d')
     if (!context) return
+    const renderAscii = createAsciiRenderer(context)
     let frame = 0
     let visible = true
     let disposed = false
@@ -50,11 +52,7 @@ export default function AsciiLearning() {
       context.font = `400 ${fontSize}px "IBM Plex Mono", monospace`
       context.fillStyle = color
       context.textBaseline = 'top'
-      createAsciiFrame(elapsed).split('\n').forEach((line, row) => {
-        for (let column = 0; column < line.length; column += 1) {
-          if (line[column] !== ' ') context.fillText(line[column], left + column * cell, top + row * lineHeight)
-        }
-      })
+      renderAscii(createAsciiFrame(elapsed), { cell, lineHeight, left, top })
       host.dataset.asciiPhase = elapsed.toFixed(3)
       host.dataset.asciiDraws = String(++draws)
       host.dataset.asciiReady = 'true'
@@ -81,7 +79,7 @@ export default function AsciiLearning() {
       schedule()
     }
     document.addEventListener('visibilitychange', visibility)
-    document.fonts?.ready.then(schedule)
+    document.fonts?.ready.then(() => { renderAscii.invalidate(); schedule() })
     schedule()
     return () => {
       disposed = true

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUp, MessageCircle, X } from 'lucide-react'
+import { ArrowUp, ChevronDown, MessageCircle, X } from 'lucide-react'
 import api, { getAuthSession } from '../../api'
 import { AI_GUIDE_QUESTION_LIMIT, createGuideRequest, guideErrorKey } from '../../utils/aiGuide'
 import './AIGuide.css'
@@ -9,6 +9,7 @@ export default function AIGuide({ lessonId, initialOpen = false }) {
   const { t, i18n } = useTranslation()
   const panelId = useId()
   const inputId = useId()
+  const titleId = useId()
   const [open, setOpen] = useState(initialOpen)
   const [question, setQuestion] = useState('')
   const [messages, setMessages] = useState([])
@@ -64,10 +65,11 @@ export default function AIGuide({ lessonId, initialOpen = false }) {
   return <section className="ai-guide" aria-label={t('aiGuide.title')}>
     <button className="academic-button secondary ai-guide-toggle" type="button" ref={toggle}
       aria-expanded={open} aria-controls={panelId} onClick={() => open ? close() : setOpen(true)}>
-      <MessageCircle size={18} aria-hidden="true" />{t('aiGuide.title')}
+      <MessageCircle size={18} aria-hidden="true" />{t('aiGuide.title')}<ChevronDown className="ai-guide-chevron" size={16} aria-hidden="true" />
     </button>
-    {open && <div className="ai-guide-panel" id={panelId}>
-      <div className="ai-guide-header"><h2>{t('aiGuide.title')}</h2>
+    {open && <div className="ai-guide-panel" id={panelId} role="region" aria-labelledby={titleId}
+      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close() } }}>
+      <div className="ai-guide-header"><h2 id={titleId}>{t('aiGuide.title')}</h2>
         <button type="button" className="academic-button secondary" aria-label={t('aiGuide.close')} onClick={close}><X size={18} aria-hidden="true" /></button>
       </div>
       <p className="ai-guide-note">{t('aiGuide.description')}</p>

@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { useReducedMotion } from '../../hooks/useMotionPreferences'
 import Button from '../ui/Button'
+import './studio-dashboard.css'
 
 export default function StudioCourseCollection({ courses, compact = false }) {
   const { t, i18n } = useTranslation()
@@ -14,10 +15,10 @@ export default function StudioCourseCollection({ courses, compact = false }) {
     <p>{t('studioVisual.emptyDescription')}</p><div className="studio-action-group"><Button to="/instructor/courses/new"><Plus size={18} aria-hidden="true" />{t('instructorStudio.newCourse')}</Button>
       <Button to="/instructor/import" variant="secondary"><FileUp size={18} aria-hidden="true" />{t('instructorStudio.import')}</Button></div>
   </div>
-  return <div className={`studio-project-grid${compact ? ' studio-project-grid--compact' : ''}`}>
-    {courses.map((course, index) => <motion.article className={`studio-project${index === 0 ? ' studio-project--lead' : ''}`} key={course.id}
+  return <div className="studio-course-collection">{courses.some(course => !course.is_published) && <p className="studio-status-note">{t('studioDashboard.statusHint')}</p>}<div className={`studio-project-grid${compact ? ' studio-project-grid--compact' : ''}`}>
+    {courses.map(course => <motion.article className={`studio-project`} key={course.id}
       whileHover={reduced ? undefined : { y: -3 }} transition={{ duration: .2, ease: [.2,.8,.2,1] }}>
-      <header className="studio-project-top"><span className="studio-project-number" aria-hidden="true">{String(index + 1).padStart(2,'0')}</span>
+      <header className="studio-project-top">
         <span className="studio-project-status" data-published={course.is_published}>{t(`instructorStudio.${course.is_published ? 'published' : 'draft'}`)}</span>
         {course.language && <span className="studio-project-language">{course.language.toUpperCase()}</span>}</header>
       <div className="studio-project-content"><p className="studio-project-direction">{course.direction?.name}</p>
@@ -30,7 +31,7 @@ export default function StudioCourseCollection({ courses, compact = false }) {
         {course.level && <div><dt>{t('instructorStudio.level')}</dt><dd>{t(`levels.${course.level}`, { defaultValue: course.level })}</dd></div>}
       </dl>
       <footer className="studio-project-actions"><Link to={`/instructor/courses/${course.id}/curriculum`} aria-label={`${t('instructorStudio.curriculum')}: ${course.title}`}>{t('instructorStudio.curriculum')}<ArrowUpRight size={18} aria-hidden="true" /></Link>
-        <Link to={`/instructor/courses/${course.id}/edit`} aria-label={`${t('instructorStudio.edit')}: ${course.title}`}>{t('instructorStudio.edit')}</Link></footer>
+        <Link to={`/instructor/courses/${course.id}/edit`} aria-label={`${t('instructorStudio.edit')}: ${course.title}`}>{t('instructorStudio.edit')}</Link><Link to={`/instructor/courses/${course.id}/publication`} aria-label={`${t('instructorStudio.publication')}: ${course.title}`}>{t('instructorStudio.publication')}</Link></footer>
     </motion.article>)}
-  </div>
+  </div></div>
 }

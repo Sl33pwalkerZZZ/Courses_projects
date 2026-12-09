@@ -29,6 +29,7 @@ export function useStudioResource(path, { retainData = false } = {}) {
   const current = sameScope && state?.revision === revision
   const data = sameScope && (current || retainData) ? state.data : null
   return { loading: Boolean(path) && !current, refreshing: Boolean(data) && !current, data,
+    errorStatus: current ? state?.error?.response?.status : undefined,
     error: current && state.error ? studioError(state.error, t('instructorStudio.loadError'), t) : '',
     reload: () => setRevision(value => value + 1) }
 }
@@ -55,7 +56,7 @@ export function useStudioAction() {
       onSuccess?.(result.data)
     } catch (error) {
       if (error.response?.status === 403) refreshInstructorPermissions()
-      if (!request.signal.aborted && active.current) setState({ busy: false, error: studioError(error, t('instructorStudio.saveError'), t), message: '' })
+      if (!request.signal.aborted && active.current) setState({ busy: false, error: studioError(error, t('instructorStudio.saveError'), t), errorStatus: error.response?.status, message: '' })
     } finally { running.current = false }
   }
   return { ...state, run }

@@ -1,0 +1,47 @@
+/* D7.2b: editor-owned density and reflow. State, order and media contracts unchanged. */
+#root .studio-workspace > .studio-course-context { gap: 16px; padding: 18px 20px; }
+.studio-course-context > div { min-width: 0; flex: 1 1 320px; }
+#root .studio-workspace .studio-course-context h2 { font-size: clamp(1.2rem,2vw,1.7rem); line-height: 1.4; overflow-wrap: anywhere; }
+#root .studio-command-shell .studio-course-tabs { gap: 6px; margin-bottom: 20px; }
+#root .studio-course-tabs a { min-height: 44px; font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+#root .studio-command-shell .studio-metadata-editor { max-width: 84ch; background: var(--v2-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.studio-metadata-editor > p { margin: 0; max-width: 70ch; line-height: 1.7; overflow-wrap: anywhere; }
+.studio-editor-state { color: var(--v2-text-muted); font-size: .875rem; line-height: 1.6; margin: 0 0 16px; overflow-wrap: anywhere; }
+.studio-metadata-editor > .studio-editor-state { padding-block: 12px; border-block: 1px solid var(--v2-border); }
+#root .studio-metadata-editor fieldset { background: transparent; border: 0; padding: 0; }
+.studio-metadata-editor textarea { min-height: 160px; }
+.studio-metadata-editor .instructor-grid { gap: 18px 24px; }
+#root .studio-curriculum .studio-curriculum-module { background: var(--v2-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.studio-curriculum-module > .instructor-section-heading,
+.studio-curriculum .instructor-lesson-list > li > .instructor-section-heading { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: start; }
+.studio-curriculum :is(h3,h4,h5,p,li,label,summary) { overflow-wrap: anywhere; }
+.studio-curriculum .instructor-reorder { flex-wrap: nowrap; align-items: start; }
+.studio-curriculum .instructor-reorder button { min-width: 44px; min-height: 44px; padding-inline: 8px; }
+.studio-curriculum .instructor-lesson-toggle { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 10px; padding: 12px; width: 100%; min-width: 0; justify-content: start; }
+.studio-curriculum .instructor-lesson-toggle > span { min-width: 0; }
+#root .studio-curriculum .instructor-lesson-edit { grid-column: 2; margin: 0; font-size: .8rem; font-weight: 400; }
+.studio-curriculum .instructor-lesson-toggle[aria-expanded=true] { background: var(--v2-soft-accent); color: var(--v2-text); }
+.studio-curriculum .instructor-lesson-list > li[data-active=true] { border-inline-start: 3px solid var(--v2-link); padding-inline-start: 12px; }
+#root .studio-curriculum .instructor-lesson-editor { min-width: 0; padding-block: 20px; }
+#root .studio-curriculum .instructor-lesson-editor fieldset { background: var(--v2-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.studio-curriculum .instructor-lesson-editor :is(input,textarea,select) { min-width: 0; max-width: 100%; }
+.studio-section-list, .studio-attachment-list { margin-block: 16px; padding: 0; list-style: none; }
+.studio-section-list > li, .studio-attachment-list > li { padding-block: 16px; border-block-start: 1px solid var(--v2-border); min-width: 0; }
+.studio-section-list ul { padding-inline-start: 20px; color: var(--v2-text-muted); font-size: .875rem; line-height: 1.7; }
+.studio-file-heading { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.studio-file-heading > strong { min-width: 0; overflow-wrap: anywhere; }
+.studio-file-kind { color: var(--v2-link); font-size: .8rem; }
+.studio-file-name { flex-basis: 100%; color: var(--v2-text-muted); font-size: .875rem; overflow-wrap: anywhere; }
+.studio-curriculum .instructor-attachment-placement p { line-height: 1.65; }
+.studio-curriculum .instructor-inline-form { min-width: 0; }
+.studio-curriculum :focus-visible, .studio-metadata-editor :focus-visible { outline: 3px solid var(--v2-link); outline-offset: 3px; }
+@media(max-width:1100px) { .studio-metadata-editor .instructor-grid { grid-template-columns: minmax(0,1fr); } }
+@media(max-width:600px) {
+ #root .studio-workspace > .studio-course-context { padding: 16px; }
+ .studio-curriculum-module > .instructor-section-heading,
+ .studio-curriculum .instructor-lesson-list > li > .instructor-section-heading { grid-template-columns: minmax(0,1fr); }
+ .studio-curriculum .instructor-reorder { justify-self: end; }
+ .studio-curriculum .instructor-lesson-list > li[data-active=true] { padding-inline-start: 6px; }
+ #root .studio-curriculum .instructor-lesson-editor fieldset { padding: 12px 8px; }
+ .studio-curriculum .instructor-lesson-editor .instructor-actions > .v2-button { width: 100%; }
+}

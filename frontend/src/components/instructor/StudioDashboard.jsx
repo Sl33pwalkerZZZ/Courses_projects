@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useReducedMotion } from '../../hooks/useMotionPreferences'
 import Button from '../ui/Button'
 import StudioCourseCollection from './StudioCourseCollection'
+import './studio-dashboard.css'
 import { studioList } from '../../utils/instructorStudio'
 
 export function StudioDataState({ resource, children }) {
@@ -14,9 +15,9 @@ export function StudioDataState({ resource, children }) {
   return children(resource.data)
 }
 
-export function StudioEntrance({ children }) {
+export function StudioEntrance({ children, className = '' }) {
   const reduced = useReducedMotion()
-  return <motion.div className="studio-view" initial={reduced ? false : { y: 12 }} animate={{ y: 0 }} transition={{ duration: reduced ? 0 : .45, ease: [.2,.8,.2,1] }}>{children}</motion.div>
+  return <motion.div className={`studio-view ${className}`.trim()} initial={reduced ? false : { y: 12 }} animate={{ y: 0 }} transition={{ duration: reduced ? 0 : .45, ease: [.2,.8,.2,1] }}>{children}</motion.div>
 }
 
 export function StudioPageHeading({ title, description }) {
@@ -26,21 +27,43 @@ export function StudioPageHeading({ title, description }) {
       <Button to="/instructor/import" variant="secondary"><FileUp size={18} aria-hidden="true" />{t('instructorStudio.import')}</Button></div></header>
 }
 
+export function StudioAttention({ counts, moderator }) {
+  const { t, i18n } = useTranslation()
+  const valid = key => Number.isInteger(counts[key]) && counts[key] >= 0
+  const queues = [
+    { key: 'pending_submissions', to: '/instructor/submissions', action: 'reviewWork' },
+    { key: 'pending_publications', to: moderator ? '/instructor/reviews' : null, action: 'reviewCourses' },
+  ].filter(item => valid(item.key))
+  return <section className="studio-attention" aria-label={t('studioDashboard.attention')}>
+    <h3>{t('studioDashboard.attention')}</h3>
+    {!queues.length && <p>{t('studioDashboard.countsUnavailable')}</p>}
+    <dl>{queues.map(item => <div key={item.key}>
+      <dt>{t(`instructorStudio.metrics.${item.key}`)}</dt>
+      <dd>{new Intl.NumberFormat(i18n.resolvedLanguage).format(counts[item.key])}</dd>
+      {counts[item.key] > 0 && (item.to
+        ? <dd className="studio-queue-action"><Link to={item.to}>{t(`studioDashboard.${item.action}`)}<ArrowUpRight size={16} aria-hidden="true" /></Link></dd>
+        : <dd className="studio-queue-action">{t('studioDashboard.awaitingModerator')}</dd>)}
+    </div>)}</dl>
+    {queues.length === 2 && queues.every(item => counts[item.key] === 0) && <p>{t('studioDashboard.noPending')}</p>}
+  </section>
+}
+
 export default function StudioDashboard({ metrics, projects, moderator = false }) {
   const { t, i18n } = useTranslation()
-  const keys = ['courses','published','drafts','pending_publications','pending_submissions']
-  return <StudioEntrance><StudioPageHeading title={t('instructorStudio.dashboard')} description={t('studioVisual.dashboardDescription')} />
+  const keys = ['courses','published','drafts']
+  return <StudioEntrance className="studio-dashboard"><StudioPageHeading title={t('instructorStudio.dashboard')} description={t('studioVisual.dashboardDescription')} />
     <StudioDataState resource={metrics}>{data => {
       const counts = data?.counts || data || {}
-      return <dl className="studio-metric-strip">{keys.filter(key => Number.isFinite(counts[key])).map(key => <div key={key}>
-        <dt>{t(`instructorStudio.metrics.${key}`)}</dt><dd>{new Intl.NumberFormat(i18n.resolvedLanguage).format(counts[key])}</dd></div>)}</dl>
+      return <><StudioAttention counts={counts} moderator={moderator} />
+        <section className="studio-course-summary" aria-label={t('studioDashboard.summary')}><h3>{t('studioDashboard.summary')}</h3><dl className="studio-metric-strip studio-course-counts">{keys.filter(key => Number.isInteger(counts[key]) && counts[key] >= 0).map(key => <div key={key}>
+          <dt>{t(`instructorStudio.metrics.${key}`)}</dt><dd>{new Intl.NumberFormat(i18n.resolvedLanguage).format(counts[key])}</dd></div>)}</dl></section></>
     }}</StudioDataState>
-    <div className="studio-workbench-heading"><div><p className="studio-overline">{t('studioVisual.continueWork')}</p><h3>{t(moderator ? 'instructorStudio.allCourses' : 'instructorStudio.courses')}</h3></div>
+    <div className="studio-workbench-heading"><h3>{t(moderator ? 'instructorStudio.allCourses' : 'instructorStudio.courses')}</h3>
       <Link to="/instructor/courses">{t('studioVisual.viewAll')}<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
     <StudioDataState resource={projects}>{data => <StudioCourseCollection courses={studioList(data).slice(0,4)} compact />}</StudioDataState>
-    <section className="studio-shortcuts" aria-label={t('studioVisual.quickActions')}>
-      <Link to="/instructor/submissions"><ClipboardCheck size={22} strokeWidth={1.5} aria-hidden="true" /><span><strong>{t('instructorStudio.submissions')}</strong><small>{t('studioVisual.reviewDescription')}</small></span><ArrowUpRight size={18} aria-hidden="true" /></Link>
-      <Link to="/instructor/courses"><Library size={22} strokeWidth={1.5} aria-hidden="true" /><span><strong>{t('instructorStudio.courses')}</strong><small>{t('studioVisual.libraryDescription')}</small></span><ArrowUpRight size={18} aria-hidden="true" /></Link>
-    </section>
+    <nav className="studio-dashboard-links" aria-label={t('studioVisual.quickActions')}>
+      <Link to="/instructor/submissions"><ClipboardCheck size={18} aria-hidden="true" />{t('instructorStudio.submissions')}</Link>
+      <Link to="/instructor/courses"><Library size={18} aria-hidden="true" />{t('instructorStudio.courses')}</Link>
+    </nav>
   </StudioEntrance>
 }

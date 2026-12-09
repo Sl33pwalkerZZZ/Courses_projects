@@ -1,0 +1,40 @@
+/* D7.1: operational queues and readable course rows; no editor overrides. */
+#root .studio-dashboard .studio-attention { padding: 20px 0; border-block: 1px solid var(--v2-border); }
+.studio-attention h3 { margin: 0 0 16px; font-size: 1.2rem; }
+.studio-attention dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; margin: 0; }
+.studio-attention dl > div { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px 16px; align-items: baseline; }
+.studio-attention dt { color: var(--v2-text-muted); overflow-wrap: anywhere; }
+.studio-attention dd { margin: 0; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.studio-attention .studio-queue-action { grid-column: 1/-1; font-size: .9rem; color: var(--v2-text-muted); }
+.studio-queue-action a { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; color: var(--v2-link); font-weight: 600; }
+.studio-queue-action svg { flex-shrink: 0; }
+#root .studio-dashboard .studio-course-counts { grid-template-columns: repeat(3,minmax(0,1fr)); margin: 0; padding: 20px 24px; }
+#root .studio-dashboard .studio-course-counts dd { font-size: 1.5rem; }
+.studio-dashboard .studio-workbench-heading { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; }
+.studio-dashboard .studio-workbench-heading h3 { margin: 0; font-size: 1.2rem; }
+.studio-status-note { max-width: 72ch; color: var(--v2-text-muted); font-size: .875rem; line-height: 1.65; margin: 16px 0; }
+#root .studio-command-shell .studio-course-collection .studio-project { grid-template-columns: minmax(0,1fr); gap: 14px; background: var(--v2-surface); }
+#root .studio-command-shell .studio-course-collection .studio-project h3 { font-size: 1.25rem; line-height: 1.45; overflow-wrap: anywhere; }
+#root .studio-command-shell .studio-course-collection .studio-project-meta { display: flex; flex-wrap: wrap; max-width: none; gap: 12px 28px; }
+.studio-course-collection .studio-project-content { min-width: 0; }
+.studio-course-collection .studio-project-actions { flex-wrap: wrap; gap: 12px 24px; }
+.studio-dashboard-links { display: flex; flex-wrap: wrap; gap: 12px 24px; border-top: 1px solid var(--v2-border); padding-top: 20px; margin-top: 24px; }
+.studio-dashboard-links a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--v2-link); }
+.studio-dashboard :is(h2,h3,dt,dd,p,a), .studio-course-collection :is(dt,dd,a) { overflow-wrap: anywhere; }
+.studio-dashboard :focus-visible, .studio-course-collection :focus-visible { outline: 3px solid var(--v2-link); outline-offset: 3px; }
+@media(max-width: 900px) { .studio-attention dl { grid-template-columns: minmax(0,1fr); } }
+@media(max-width: 479px) { #root .studio-dashboard .studio-course-counts { grid-template-columns: minmax(0,1fr); gap: 12px; } #root .studio-dashboard .studio-course-counts > div { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; } }
+
+/* Own the full strip spacing: shared Studio glass/command layers also style dl. */
+#root .studio-dashboard .studio-course-summary { margin-block: 28px 36px; min-width: 0; }
+#root .studio-dashboard .studio-course-summary > h3 { margin: 0 0 16px; font-size: 1.2rem; line-height: 1.5; }
+#root .studio-dashboard .studio-course-summary .studio-course-counts { padding: 20px 24px; gap: 20px; }
+#root .studio-dashboard .studio-course-counts > div { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; }
+#root .studio-dashboard .studio-course-counts dt { margin: 0; font-size: .875rem; line-height: 1.5; }
+#root .studio-dashboard .studio-course-counts dd { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+#root .studio-dashboard .studio-attention > p { margin: 16px 0 0; max-width: 72ch; line-height: 1.6; }
+@media(max-width: 600px) {
+ #root .studio-dashboard .studio-course-summary .studio-course-counts { grid-template-columns: minmax(0,1fr); padding: 16px; gap: 16px; }
+ #root .studio-dashboard .studio-course-counts > div { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: baseline; padding: 0; border: 0; }
+ #root .studio-dashboard .studio-course-counts > div + div { border-top: 1px solid var(--v2-border); padding-top: 16px; }
+}

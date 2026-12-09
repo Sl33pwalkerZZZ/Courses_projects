@@ -142,3 +142,61 @@
 .profile-page .activity-statistics dd > span { font-size: 12px; }
 .profile-page .profile-applications { margin-top: 48px; }
 @media(max-width:600px) { .profile-page .profile-heading { padding: 24px 20px; border-radius: 20px; } .profile-page .profile-account { flex-wrap: wrap; } .profile-page .profile-refresh { margin-left: 0; } .profile-page .profile-course-card { padding: 24px 20px; } .profile-section-navigation { gap: 4px; margin-bottom: 32px; } .profile-section-navigation a { padding-inline: 12px; font-size: 13px; } }
+
+/* D6.5: learning first; quiet account context and one progress bar per course. */
+.profile-page .profile-heading { padding: 0 0 24px; margin-bottom: 16px; border: 0; border-bottom: 1px solid var(--v2-border); border-radius: 0; background: transparent; color: var(--v2-text); }
+.profile-page .profile-heading h1 { margin: 0 0 20px; font-size: clamp(28px, 3vw, 40px); letter-spacing: -.03em; }
+.profile-page .profile-account { padding: 0; border: 0; align-items: center; }
+.profile-page .profile-avatar { width: 44px; height: 44px; border-radius: 12px; color: var(--v2-link); background: var(--v2-surface); border-color: var(--v2-border); }
+.profile-page .profile-account-details { gap: 8px 24px; margin-top: 4px; }
+.profile-page .profile-account-details dt { color: var(--v2-text-muted); }
+.profile-page .profile-refresh { color: var(--v2-link); border-color: var(--v2-border); }
+.profile-page .profile-refresh:disabled { opacity: .6; cursor: wait; }
+.profile-section-navigation { margin-bottom: 32px; padding-bottom: 0; border: 0; }
+.profile-resume { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 32px; margin-bottom: 40px; border: 1px solid var(--v2-border); border-radius: 16px; background: var(--v2-surface-raised); }
+.profile-resume > div { min-width: 0; }
+.profile-resume h2 { margin: 0 0 16px; font-size: clamp(24px, 2.5vw, 32px); line-height: 1.3; letter-spacing: -.02em; }
+.profile-resume p { overflow-wrap: anywhere; }
+.profile-resume-course { margin: 0 0 8px; font-size: 18px; font-weight: 600; line-height: 1.5; }
+.profile-resume .profile-next-lesson { margin: 0; font-size: 14px; }
+.profile-resume > .academic-button { flex-shrink: 0; }
+.profile-courses-heading { margin-bottom: 24px; }
+.profile-courses-heading p { max-width: 70ch; }
+.profile-course-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.profile-page .profile-course-card { height: auto; padding: 24px; border: 1px solid var(--v2-border); border-radius: 16px; background: var(--v2-surface); }
+.profile-page .profile-course-card:hover, .profile-page .profile-course-card:focus-within { border-color: var(--v2-border-strong, var(--v2-link)); }
+.profile-course-card h3 { margin-top: 16px; }
+.profile-progress-layout { display: block; margin-top: 20px; padding-top: 20px; }
+.profile-course-actions { margin-top: 20px; }
+.profile-page .profile-continue { width: auto; max-width: 100%; }
+.profile-page .profile-applications, .profile-page .certificate-section, .profile-page .profile-learning-activity { margin: 40px 0 0; padding-top: 32px; border-top: 1px solid var(--v2-border); }
+.profile-page .profile-application { border: 1px solid var(--v2-border); border-radius: 16px; }
+.profile-page .profile-activity-heading { margin-bottom: 20px; }
+.profile-page .activity-statistics { gap: 0; border-block: 1px solid var(--v2-border); }
+.profile-page .activity-statistics > div { padding: 20px; border: 0; border-radius: 0; background: transparent; }
+.profile-page .activity-statistics > div::before { display: none; }
+.profile-page .activity-statistics dd > strong { font-size: 28px; letter-spacing: -.02em; }
+.profile-page .profile-activity-calendar-card { border-radius: 16px; background: var(--v2-surface); }
+.profile-page :is(a, button):focus-visible { outline: 2px solid var(--v2-focus); outline-offset: 4px; }
+@media (max-width: 900px) {
+  .profile-course-grid { grid-template-columns: minmax(0, 1fr); }
+  .profile-resume { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 600px) {
+  .profile-resume { padding: 24px 20px; gap: 20px; }
+  .profile-page .profile-heading { padding: 0 0 20px; border-radius: 0; }
+  .profile-page .profile-account { gap: 12px; }
+  .profile-page .profile-account > div { flex: 1 1 150px; }
+  .profile-page .profile-refresh { max-width: 100%; white-space: normal; }
+  .profile-page .profile-course-card { padding: 20px; }
+  .profile-section-navigation a { overflow-wrap: anywhere; max-width: 100%; }
+  .profile-page .activity-statistics { grid-template-columns: minmax(0, 1fr); }
+  .profile-page .activity-statistics > div { padding: 16px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-page .profile-course-card, .profile-section-navigation a { transition: none; }
+}
+/* Keep dense learning content opaque even under the shared glass material layer. */
+#root .profile-page .profile-heading { background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#root .profile-page .profile-course-card { background: var(--v2-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.profile-resume-notice { color: var(--v2-text-muted); font-size: 14px; line-height: 1.7; }

@@ -6,6 +6,7 @@ import { createQuizSubmission, loadLessonQuiz, quizAnswers, quizErrorKey, select
 import QuizQuestion from './QuizQuestion'
 import QuizResults from './QuizResults'
 import QuizAttemptHistory from './QuizAttemptHistory'
+import { useMediaQuery } from '../hooks/useMotionPreferences'
 import './LessonQuiz.css'
 
 export function QuizLoadState({ error, onRetry }) {
@@ -31,8 +32,28 @@ export function QuizConfirmation({ total, busy, error, onBack, onSubmit, heading
   </form>
 }
 
-function QuizSession({ quiz, lessonId }) {
+export function QuizQuestionNavigation({ questions, selections, index, compact, open, onToggle, onNavigate }) {
+  const { t } = useTranslation()
+  return <details className="quiz-question-map" open={!compact || open}
+    onToggle={event => { if (compact) onToggle(event.currentTarget.open) }}>
+    <summary>{t('quiz.questionNavigation')}<span>{t('quiz.questionPosition', { number: index + 1, total: questions.length })}</span></summary>
+    <nav className="quiz-question-navigation" aria-label={t('quiz.questionNavigation')}>
+      {questions.map((item, position) => {
+        const answered = Boolean(selections[item.id]?.length)
+        return <button key={item.id} type="button" className={answered ? 'is-answered' : 'is-unanswered'}
+          onClick={() => onNavigate(position)} aria-current={position === index ? 'step' : undefined}
+          aria-label={t('quiz.questionNavLabel', { number: position + 1, status: t(answered ? 'quiz.answered' : 'quiz.unanswered') })}>
+          {position + 1}{answered && <Check size={12} aria-hidden="true" />}
+        </button>
+      })}
+    </nav>
+  </details>
+}
+
+export function QuizSession({ quiz, lessonId }) {
   const { t, i18n } = useTranslation()
+  const compact = useMediaQuery('(max-width: 600px)')
+  const [mapOpen, setMapOpen] = useState(false)
   const [selections, setSelections] = useState({})
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState('answering')
@@ -52,11 +73,12 @@ function QuizSession({ quiz, lessonId }) {
   useEffect(() => { activeRef.current = true; return () => { activeRef.current = false } }, [])
   useEffect(() => {
     if (focusRequested.current) { headingRef.current?.focus(); focusRequested.current = false }
-  }, [index, phase, result])
+  }, [index, phase, result, mapOpen])
 
   function navigate(next) {
     focusRequested.current = true
-    setIndex(next)
+    if (next === index) { headingRef.current?.focus(); focusRequested.current = false }
+    else setIndex(next)
   }
 
   function reviewAnswers() {
@@ -103,23 +125,23 @@ function QuizSession({ quiz, lessonId }) {
   }
 
   return <section className="lesson-quiz" aria-labelledby="lesson-quiz-title">
-    <header className="quiz-header"><div><p className="eyebrow">{t('quiz.knowledgeCheck')}</p>
-      <h2 id="lesson-quiz-title">{quiz.title}</h2></div><BookOpenCheck size={25} strokeWidth={1.4} aria-hidden="true" /></header>
-    {quiz.instructions && <p className="quiz-instructions">{quiz.instructions}</p>}
-    <p className="quiz-independent-note">{t('quiz.independentCompletion')}</p>
-    <p className="quiz-independent-note">{t('quiz.certificateNote')}</p>
+    <header className="quiz-header"><div>
+      <h2 id="lesson-quiz-title">{quiz.title}</h2>
+      <p className="quiz-count">{t('quiz.questionCount', { count: quiz.questions.length })}</p>
+    </div><BookOpenCheck size={25} strokeWidth={1.4} aria-hidden="true" /></header>
+    <details className="quiz-guidance"><summary>{t('quiz.instructionsTitle')}</summary>
+      {quiz.instructions && <p className="quiz-instructions">{quiz.instructions}</p>}
+      <p className="quiz-independent-note">{t('quiz.independentCompletion')}</p>
+      <p className="quiz-independent-note">{t('quiz.certificateNote')}</p>
+    </details>
     {phase === 'results' ? <QuizResults result={result} onRetry={tryAgain} headingRef={headingRef} />
       : phase === 'confirming' ? <QuizConfirmation total={quiz.questions.length} busy={busy} error={error} headingRef={headingRef}
         onBack={() => { focusRequested.current = true; setPhase('answering'); setError('') }} onSubmit={submit} /> : <>
         <div className="quiz-progress"><div><span>{t('quiz.answeredProgress', { answered, total: quiz.questions.length })}</span>
           <span>{t('quiz.passingScore', { score: percent.format(quiz.passing_percentage / 100) })}</span></div>
           <progress max={quiz.questions.length} value={answered} aria-label={t('quiz.progressLabel')} /></div>
-        <nav className="quiz-question-navigation" aria-label={t('quiz.questionNavigation')}>
-          {quiz.questions.map((item, position) => <button key={item.id} type="button" onClick={() => navigate(position)}
-            aria-current={position === index ? 'step' : undefined} aria-label={t('quiz.questionNavLabel', {
-              number: position + 1, status: t(selections[item.id]?.length ? 'quiz.answered' : 'quiz.unanswered'),
-            })}>{position + 1}{selections[item.id]?.length > 0 && <Check size={12} aria-hidden="true" />}</button>)}
-        </nav>
+        <QuizQuestionNavigation questions={quiz.questions} selections={selections} index={index} compact={compact}
+          open={mapOpen} onToggle={setMapOpen} onNavigate={position => { if (compact) setMapOpen(false); navigate(position) }} />
         <QuizQuestion question={question} selected={selections[question.id]} number={index + 1} total={quiz.questions.length} legendRef={headingRef}
           onSelect={(choiceId) => { setSelections((current) => selectQuizChoice(current, question, choiceId)); setError('') }} />
         {error && <p className="quiz-error" role="alert">{t(error)}</p>}

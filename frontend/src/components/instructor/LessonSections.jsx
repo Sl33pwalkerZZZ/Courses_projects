@@ -17,7 +17,7 @@ export default function LessonSections({ form, lesson, setForm, disabled = false
     <p>{t('instructorStudio.sectionRenameHint')}</p>
     {!sections.length && <p>{t('instructorStudio.noStructuredSections')}</p>}
     {showError && <p id={errorId} role="alert">{t('instructorStudio.ambiguousSectionRename')}</p>}
-    <ol>{sections.map((section, index) => <li key={index}>
+    <ol className="studio-section-list">{sections.map((section, index) => <li key={index}>
       <Input label={`${t('instructorStudio.sectionHeading')} ${index + 1}`} value={form.section_inputs?.[index] ?? section.heading} maxLength={255} disabled={disabled || !section.valid} aria-invalid={!!form.section_inputs && form.section_inputs[index].trim() !== section.heading} aria-describedby={showError ? errorId : undefined} onChange={event => {
         const raw = event.target.value
         const section_inputs = [...(form.section_inputs || form.learning_content.source_sections)]

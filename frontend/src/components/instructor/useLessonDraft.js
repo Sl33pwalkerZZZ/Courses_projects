@@ -19,11 +19,11 @@ export function useLessonDraft(lesson, language) {
   return { form, setForm, dirty: !draftEqual(form, baseline), acceptSave }
 }
 
-export function useDirtyLessonGuard(dirty) {
+export function useDirtyLessonGuard(dirty, confirmationKey = 'instructorStudio.discardLessonChanges') {
   const { navigator } = useContext(UNSAFE_NavigationContext)
   const { t } = useTranslation()
   const latest = useRef(() => true)
-  useLayoutEffect(() => { latest.current = () => !dirty || window.confirm(t('instructorStudio.discardLessonChanges')) }, [dirty, t])
+  useLayoutEffect(() => { latest.current = () => !dirty || window.confirm(t(confirmationKey)) }, [dirty, t, confirmationKey])
   useEffect(() => guardStudioNavigation(navigator, window, () => latest.current()), [navigator])
   useEffect(() => {
     const unload = event => {
@@ -36,3 +36,6 @@ export function useDirtyLessonGuard(dirty) {
   }, [dirty])
   return useCallback(() => latest.current(), [])
 }
+
+// Same router/beforeunload mechanism; default lesson behaviour remains unchanged.
+export { useDirtyLessonGuard as useStudioDraftGuard }

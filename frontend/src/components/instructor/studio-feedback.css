@@ -1,0 +1,11 @@
+.studio-save-status { display: flex; align-items: baseline; gap: 8px; min-height: 1.6em; }
+.studio-save-mark { display: inline-flex; flex: 0 0 18px; align-self: flex-start; margin-top: .2em; color: var(--v2-text-muted); }
+.studio-save-status[data-state="saved"] .studio-save-mark { color: var(--v2-success); }
+.studio-save-status[data-state="error"] .studio-save-mark { color: var(--v2-danger); }
+.studio-save-status[data-state="saving"] .studio-save-mark { color: var(--v2-link); }
+@keyframes studio-state-mark { from { opacity: .55; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
+@keyframes studio-notice-in { from { opacity: .65; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .studio-save-status:not([data-state="clean"]) .studio-save-mark { animation: studio-state-mark var(--v2-duration-normal) var(--v2-ease-out); }
+  .studio-action-notice { animation: studio-notice-in var(--v2-duration-fast) var(--v2-ease-out); }
+}

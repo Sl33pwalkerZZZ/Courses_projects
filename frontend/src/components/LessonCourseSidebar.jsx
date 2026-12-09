@@ -49,13 +49,13 @@ function CourseCurriculum({ course, lessonId, completedIds = [], enrollment, pre
   const [expanded, setExpanded] = useState(() => new Set(
     modules.filter((module) => module.lessons.some((lesson) => lesson.id === Number(lessonId))).map((module) => module.id),
   ))
-  const [compact, setCompact] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches)
+  const [compact, setCompact] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 1024px)').matches)
   const [outlineOpen, setOutlineOpen] = useState(false)
   const completed = new Set(completedIds)
   const number = new Intl.NumberFormat(i18n.resolvedLanguage, { minimumIntegerDigits: 2 })
 
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 900px)')
+    const media = window.matchMedia('(max-width: 1024px)')
     const update = () => setCompact(media.matches)
     update()
     media.addEventListener('change', update)

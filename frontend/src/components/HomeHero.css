@@ -18,7 +18,7 @@
 @media(max-width:767px) { .gl-hero { display: flex; flex-direction: column; min-height: 0; gap: 0; padding-top: 44px; } .gl-hero h1 { font-size: clamp(2.75rem,10.7vw,4.6rem); max-width: 12ch; } .gl-hero-visual { position: static; order: 2; width: 100%; padding-top: 28px; } .gl-hero-visual .gl-ascii { aspect-ratio: 1.5; max-height: 340px; } .gl-hero-copy { order: 1; padding: 28px 0 0; max-width: 44ch; } .gl-hero-description { font-size: 1rem; } .gl-hero-actions { gap: 12px 20px; margin-top: 24px; } .gl-hero-note { margin-top: 16px; } .gl-hero-stages { order: 3; gap: 12px; padding-block: 24px; font-size: .75rem; } .gl-hero-stages li { gap: 10px; } .gl-hero-stages li + li::before { width: 16px; } }
 @media(prefers-reduced-motion:reduce) { .gl-hero { min-height: 0; } .gl-hero-visual { position: static; } .gl-hero-copy { padding-block: 40px 56px; } }
 /* D3.1: anchored sculpture and a floating glass plane; no pinned scroll stage. */
-.gl-hero { min-height: 790px; grid-template-columns: 1.04fr 1fr; gap: 0 7%; padding-top: 64px; }
+.gl-hero { min-height: 790px; grid-template-columns: minmax(0,1.04fr) minmax(0,1fr); gap: 0 7%; padding-top: 64px; }
 .gl-hero h1 { font-size: clamp(3rem,5.2vw,4.75rem); line-height: 1.08; max-width: 13ch; font-weight: 600; letter-spacing: -.035em; }
 .gl-hero h1 span { color: var(--v2-text-muted); }
 .gl-hero-visual { position: relative; top: auto; padding: 12px 20px 24px; margin-top: 18px; border: 1px solid var(--glass-border); border-radius: 28px; background: var(--v2-surface); box-shadow: var(--glass-shadow); transform: translate3d(0,var(--hero-depth,0px),0); }
@@ -32,3 +32,9 @@
 @media(max-width:1023px) { .gl-hero { min-height: 720px; gap: 0 32px; } .gl-hero h1 { font-size: clamp(2.8rem,5.5vw,4rem); } .gl-hero-visual { padding: 8px 10px 20px; border-radius: 22px; } }
 @media(max-width:767px) { .gl-hero { min-height: 0; padding-top: 40px; } .gl-hero h1 { font-size: clamp(2.5rem,9.4vw,3.75rem); max-width: 15ch; } .gl-hero-copy { padding: 24px 0 0; } .gl-hero-visual { transform: none; margin-top: 32px; width: 100%; padding: 0 8px 20px; } .gl-hero-visual .gl-ascii { aspect-ratio: 1.15; max-height: 340px; } .gl-hero-stages { padding-top: 28px; } }
 @media(prefers-reduced-motion:reduce) { .gl-hero-visual { transform: none; } }
+
+/* Let enlarged/localized copy shrink and wrap inside the existing hero. */
+.gl-hero-heading, .gl-hero-copy { min-width: 0; }
+.gl-hero-heading { max-width: 100%; }
+.gl-hero-copy { max-width: min(42ch, 100%); }
+.gl-hero h1, .gl-hero-copy { overflow-wrap: anywhere; }

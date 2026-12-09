@@ -83,3 +83,16 @@ test('lesson/session owns reset without duplicate sibling keys and answers use s
   assert.match(source, /getAuthSession\(\)\.generation/)
   assert.doesNotMatch(source, /dangerouslySetInnerHTML|localStorage|sessionStorage/)
 })
+
+test('expanded guide has a labelled region and Escape closes through existing focus restoration without clearing the draft', async () => {
+  const source = await readFile(new URL('../src/components/learning/AIGuide.jsx', import.meta.url), 'utf8')
+  assert.match(source, /role="region" aria-labelledby=\{titleId\}/)
+  assert.match(source, /event.key === 'Escape'/)
+  assert.match(source, /event.stopPropagation\(\); close\(\)/)
+  const close = source.slice(source.indexOf('function close()'), source.indexOf('async function send'))
+  assert.match(close, /toggle.current\?\.focus/)
+  assert.doesNotMatch(close, /setQuestion|setMessages|clear\(/)
+  const css = await readFile(new URL('../src/components/learning/AIGuide.css', import.meta.url), 'utf8')
+  assert.match(css, /prefers-reduced-motion: reduce/)
+  assert.doesNotMatch(css, /position:\s*(fixed|sticky)/)
+})

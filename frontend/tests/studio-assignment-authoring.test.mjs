@@ -47,7 +47,8 @@ test('actual student preview and shared instructions preserve exact text, line b
  const content = render(Instructions, { assignment })
  assert.ok(html.includes(content))
  assert.match(html, /assignment-instructions-text/)
- assert.ok(html.includes('Fixture project title\n\nExact paragraph.\nSecond line with &lt;literal&gt; text.'))
+ const paragraphs = html.match(/class="assignment-instructions-text">([\s\S]*?)<\/div>/)[1]
+ assert.equal(paragraphs.replace(/<[^>]*>/g, ''), assignment.description.replaceAll('<', '&lt;').replaceAll('>', '&gt;'))
  assert.doesNotMatch(html, /<form|<literal>/)
 })
 test('title/instructions guidance, modes and rubric are translated in RU/KK/EN', () => {

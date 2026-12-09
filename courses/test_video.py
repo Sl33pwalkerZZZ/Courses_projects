@@ -131,8 +131,11 @@ class VideoPlaybackTests(TestCase):
         response=self.client.get(self.play,HTTP_RANGE='bytes=1-8')
         iterator=iter(response.streaming_content)
         self.assertEqual(next(iterator),b'12345678')
-        response.close()
+        # Match the test client's cleanup: direct close emits request_finished
+        # inside TestCase.atomic and poisons file-backed SQLite connections.
+        response._iterator.close()
         self.assertTrue(response.closed)
+        self.assertTrue(LessonAttachment.objects.filter(pk=self.row.pk).exists())
 
     def test_missing_or_directory_media_is_404(self):
         self.authorize()

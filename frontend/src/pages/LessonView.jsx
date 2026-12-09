@@ -8,7 +8,6 @@ import { useAuthSession } from '../hooks/useAuth'
 import LessonCourseSidebar from '../components/LessonCourseSidebar'
 import LessonQuiz from '../components/LessonQuiz'
 import ProtectedLessonImage from '../components/ProtectedLessonImage'
-import Celebration from '../components/playground/Celebration'
 import ReadingProgress from '../components/playground/ReadingProgress'
 import { lessonErrorKey, lessonNavigation, loadLessonCourse, saveLessonCompletion } from '../utils/lessons'
 import LearningContent, { ContentLanguageNotice, SourceParagraph } from '../components/learning/LearningContent'
@@ -209,13 +208,13 @@ function LessonWorkspace({ id, courseSlug, preview }) {
 
         <ReadingProgress />
         {preview && <p className="learning-source-note">{t('instructorPreview.notice')}</p>}
-        <LessonMaterial lesson={lesson} preview={preview} />
         <AIGuide lessonId={lesson.id} />
+        <LessonMaterial lesson={lesson} preview={preview} />
         {preview && <QuizPreviewNotice courseId={outline.data?.id} />}
         {progress.data && <LessonQuiz key={lesson.id} lessonId={lesson.id} />}
 
-        <section className="lesson-completion" aria-label={t('lessonWorkspace.completion')} aria-busy={completing}>
-          {celebrate && <Celebration />}
+        <section className="lesson-completion" data-confirmed={celebrate && completed ? true : undefined} aria-label={t('lessonWorkspace.completion')} aria-busy={completing}>
+          <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{celebrate && completed ? t('lessonWorkspace.savedTitle') : ''}</span>
           <div><h2>{t(completed ? 'lessonWorkspace.savedTitle' : 'lessonWorkspace.finishTitle')}</h2>
             <p>{t(completed ? 'lessonWorkspace.savedDescription' : 'lessonWorkspace.finishDescription')}</p></div>
           <button className="academic-button lesson-complete-button" type="button" onClick={handleComplete}

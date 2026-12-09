@@ -19,9 +19,10 @@ export default function LessonAttachmentManager({ lesson, locked, onSaved, moves
   }
   return <section className="instructor-attachment-manager"><h4>{t('learning.attachments')}</h4>
     {movesBlocked && <p role="status">{t('instructorStudio.placement.renamePending')}</p>}
-    <ul>{(lesson.attachments || []).map(asset => <AttachmentPlacement key={asset.id} lesson={lesson} asset={asset} disabled={locked || movesBlocked || moveAction.busy} onMove={target => move(asset, target)} />)}</ul>
+    {!lesson.attachments?.length && <p>{t('studioEditors.noAttachments')}</p>}
+    <ul className="studio-attachment-list">{(lesson.attachments || []).map(asset => <AttachmentPlacement key={asset.id} lesson={lesson} asset={asset} disabled={locked || movesBlocked || moveAction.busy} onMove={target => move(asset, target)} />)}</ul>
     <Notice {...moveAction} />
-    <form className="instructor-form" onSubmit={event => {
+    <form className="instructor-form" aria-busy={action.busy} onSubmit={event => {
       event.preventDefault()
       if (!file) return
       const body = new FormData()
@@ -29,13 +30,13 @@ export default function LessonAttachmentManager({ lesson, locked, onSaved, moves
       Object.entries(fields).forEach(([key, value]) => body.append(key, value))
       action.run(signal => api.post(`/studio/lessons/${lesson.id}/attachments/`, body, { signal }), onSaved)
     }}><fieldset disabled={locked || action.busy}><legend>{t('learning.addAttachment')}</legend>
-      <Input type="file" label={t('learning.attachmentFile')} accept=".mp3,.wav,.srt,.mp4,.vtt" required onChange={event => setFile(event.target.files[0] || null)} />
+      <Input type="file" hint={t('instructorStudio.attachmentUploadRules')} label={t('learning.attachmentFile')} accept=".mp3,.wav,.srt,.mp4,.vtt" required onChange={event => setFile(event.target.files[0] || null)} />
       <Input label={t('learning.attachmentLabel')} value={fields.label} required maxLength={255} onChange={e => update('label', e.target.value)} />
       <Input multiline label={t('learning.attachmentCaption')} value={fields.caption} maxLength={2000} onChange={e => update('caption', e.target.value)} />
       <Input multiline label={t(file && /\.mp4$/i.test(file.name) ? 'learning.videoTranscript' : 'learning.audioTranscript')} value={fields.transcript} required={Boolean(file && !(/\.(srt|vtt)$/i.test(file.name)))} maxLength={20000} onChange={e => update('transcript', e.target.value)} />
       <Input multiline label={t('learning.attachmentProvenance')} value={fields.provenance} required maxLength={4000} onChange={e => update('provenance', e.target.value)} />
       <Select label={t('learning.attachmentSection')} value={fields.after_section} onChange={e => update('after_section', e.target.value)} options={[{ value: '', label: t('learning.attachmentFallback') }, ...(lesson.learning_content?.source_sections || []).map(value => ({ value, label: value }))]} />
-    </fieldset><Notice {...action} /><Button type="submit" variant="secondary" disabled={locked || action.busy}>{t('instructorStudio.upload')}</Button></form>
+    </fieldset><Notice {...action} /><Button type="submit" variant="secondary" disabled={locked || action.busy}>{t(action.busy ? 'instructorStudio.saving' : 'instructorStudio.upload')}</Button></form>
   </section>
 }
 
@@ -45,7 +46,7 @@ function AttachmentPlacement({ lesson, asset, disabled, onMove }) {
   const [target, setTarget] = useState('')
   const info = attachmentPlacement(lesson, asset)
   return <li className="instructor-attachment-placement">
-    <p><strong>{asset.label}</strong> ({asset.filename})</p>
+    <p className="studio-file-heading"><span className="studio-file-kind">{t(`studioEditors.kind.${asset.kind}`, { defaultValue: asset.kind })}</span><strong>{asset.label}</strong><span className="studio-file-name">{asset.filename}</span></p>
     <p>{t('instructorStudio.placement.current')}: {asset.after_section || t('learning.attachmentFallback')}
       {info.unresolved && <span> · {t('instructorStudio.unresolvedPlacements')}</span>}</p>
     {asset.kind === 'video' && <p>{t('instructorStudio.placement.captions')}: {info.subtitle ? `${info.subtitle.label} (${info.subtitle.filename})` : t(info.ambiguous ? 'instructorStudio.placement.ambiguous' : 'instructorStudio.placement.noTrack')}</p>}

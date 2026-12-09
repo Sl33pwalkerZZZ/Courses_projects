@@ -97,3 +97,23 @@ test('server rubric validation remains readable through the existing action erro
   const message = 'Each rubric score must be an integer from 0 to 25.'
   assert.equal(studioError({ response: { status: 400, data: { rubric_scores: [message] } } }, 'Save failed'), `rubric_scores: ${message}`)
 })
+test('historical versions identify submission IDs without inventing a version number', () => {
+ for (const language of ['ru','kk','en']) {
+  const html = render({ ...pending, status: 'rejected', has_next_revision: true, reviewer_comment: 'Improve evidence' }, 99, language)
+  assert.ok(html.includes(instances.get(language).t('studioAssessment.submissionId', { id: pending.id })))
+  assert.ok(html.includes(instances.get(language).t('studioAssessment.newerVersion')))
+  assert.match(html, /Improve evidence/); assert.doesNotMatch(html, /<textarea/)
+ }
+})
+test('reviewed projects expose all four immutable criterion scores and preserve total', () => {
+ const rubric = { completeness:24, application:23, quality:22, documentation:21 }
+ for (const language of ['ru','kk','en']) {
+  const html = render({ ...pending, status:'approved', assignment_learning_activity:'final_media_project', rubric_scores:rubric },99,language)
+  for (const [key, value] of Object.entries(rubric)) {
+   assert.ok(html.includes(instances.get(language).t(`instructorStudio.assignmentReview.rubric.${key}`)))
+   assert.ok(html.includes(`<dd>${value}</dd>`))
+  }
+  assert.ok(html.includes(instances.get(language).t('instructorStudio.assignmentReview.rubricTotal',{total:90})))
+  assert.doesNotMatch(html, /<input|<textarea/)
+ }
+})

@@ -91,7 +91,8 @@ class AttachmentAPITests(TestCase):
             self.assertEqual(response['Content-Type'],'audio/wav')
             self.assertEqual(response['Cache-Control'],'private, no-store')
             self.assertEqual(response['X-Content-Type-Options'],'nosniff')
-            response.close()
+            b''.join(response.streaming_content)
+            self.assertTrue(LessonAttachment.objects.filter(pk=asset.pk).exists())
 
     def test_anonymous_pending_rejected_and_other_author_denied(self):
         asset=self.create_asset()
@@ -116,7 +117,7 @@ class AttachmentAPITests(TestCase):
         response=self.client.get(reverse('lesson-attachment',args=[asset.pk]))
         self.assertTrue(response['Content-Disposition'].startswith('attachment;'))
         self.assertEqual(response['Content-Type'],'application/x-subrip')
-        response.close()
+        b''.join(response.streaming_content)
         self.assertEqual(self.client.get('/media/'+asset.file.name).status_code,404)
         self.assertEqual(self.client.get('/api/private-media/'+asset.file.name).status_code,404)
         self.assertEqual(self.client.get('/api/lesson-attachments/999999/').status_code,404)

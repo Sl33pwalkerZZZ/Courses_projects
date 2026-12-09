@@ -445,3 +445,30 @@ for (const language of ['en', 'ru', 'kk']) {
     }
   })
 }
+
+test('D6.3 compact disclosure follows stacked layout through 1024px without changing current/completed lessons', async () => {
+  const previous = globalThis.window
+  try {
+    for (const width of [1440, 1024, 768, 390, 320]) {
+      globalThis.window = { addEventListener() {}, removeEventListener() {}, matchMedia: query => ({ matches: query === '(max-width: 1024px)' && width <= 1024 }) }
+      const html = render(Sidebar, { course, lessonId: 21, completedIds: [11], enrollment })
+      assert.equal(/<details[^>]* open=""/.test(html), width > 1024, `disclosure at ${width}`)
+      assert.match(html, /aria-current="page"/)
+      assert.match(html, /href="\/lessons\/21"/)
+      assert.match(html, /is-completed/)
+    }
+  } finally { if (previous === undefined) delete globalThis.window; else globalThis.window = previous }
+  const source = await readFile(new URL('../src/components/LessonCourseSidebar.jsx', import.meta.url), 'utf8')
+  const css = await readFile(new URL('../src/pages/LessonView.css', import.meta.url), 'utf8')
+  assert.equal((source.match(/max-width: 1024px/g) || []).length, 2)
+  assert.doesNotMatch(source + css, /max-width:\s*900px/)
+  assert.match(css, /max-height: min\(60svh, 480px\)/)
+})
+
+test('D6.3 renders exactly one guide before material, within the existing session-owned workspace', async () => {
+  const source = await readFile(new URL('../src/pages/LessonView.jsx', import.meta.url), 'utf8')
+  assert.equal((source.match(/<AIGuide /g) || []).length, 1)
+  assert.ok(source.indexOf('<AIGuide ') < source.indexOf('<LessonMaterial lesson='))
+  assert.ok(source.indexOf('<AIGuide ') > source.indexOf('</header>'))
+  assert.match(source, /key=\{`\$\{id\}:\$\{session.generation\}:\$\{preview\}`\}/)
+})

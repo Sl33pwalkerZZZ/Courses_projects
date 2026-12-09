@@ -50,3 +50,21 @@ test('review acknowledgement is still needed for a new request, even when a prio
  assert.match(html,/<button[^>]*type="submit"[^>]*disabled/)
  assert.ok(html.includes('Review questions and answer keys'))
 })
+test('incomplete response never permits requesting; stale pending is a hint not a new status',()=>{
+ const incomplete=render({...data(true),requirements:[]})
+ assert.ok(incomplete.includes(locales.get('en').t('studioPublication.incomplete')))
+ assert.match(incomplete,/<button[^>]*type="submit"[^>]*disabled/)
+ const current=data(true);current.requirements.find(x=>x.key==='assessment_reviewed').met=false
+ const html=render({...current,requests:[{id:2,status:'pending',created_at:'2026-12-03T00:00:00Z'}]})
+ assert.ok(html.includes(locales.get('en').t('studioPublication.stale')))
+ assert.match(html,/<fieldset disabled=""/)
+})
+test('unavailable refresh does not announce successful readiness; localizations render no raw keys',()=>{
+ for(const [lang,i18n] of locales){
+ const html=renderToStaticMarkup(createElement(I18nextProvider,{i18n},createElement(MemoryRouter,null,createElement(Form,{course,data:data(true),unavailable:true,onSaved(){}}))))
+ assert.ok(html.includes(i18n.t('studioPublication.unverified')),lang)
+ assert.ok(!html.includes(i18n.t('instructorStudio.publicationReadiness.ready')),lang)
+ assert.doesNotMatch(html,/studioPublication\.|instructorStudio\./)
+ assert.match(html,/<button[^>]*type="submit"[^>]*disabled/)
+ }
+})

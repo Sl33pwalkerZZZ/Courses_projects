@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from '../ui/Button'
+import './studio-feedback.css'
 
 export function ResourceState({ resource, children }) {
   const { t } = useTranslation()
@@ -12,14 +13,17 @@ export function ResourceState({ resource, children }) {
 }
 export function Field({ label, children, hint }) {
   const id = useId()
-  return <div className="instructor-field"><label htmlFor={id}>{label}</label>{typeof children === 'function' ? children(id) : children}{hint && <small>{hint}</small>}</div>
+  return <div className="instructor-field"><label htmlFor={id}>{label}</label>{typeof children === 'function' ? children(id, hint ? `${id}-hint` : undefined) : children}{hint && <small id={`${id}-hint`}>{hint}</small>}</div>
 }
-export function Input({ label, multiline = false, ...props }) {
-  return <Field label={label}>{id => multiline ? <textarea id={id} rows={5} {...props} /> : <input id={id} {...props} />}</Field>
+export function Input({ label, multiline = false, hint, 'aria-describedby': describedBy, ...props }) {
+  return <Field label={label} hint={hint}>{(id, hintId) => {
+    const description = [...new Set([describedBy, hintId].filter(Boolean).join(' ').split(/\s+/).filter(Boolean))].join(' ') || undefined
+    return multiline ? <textarea id={id} rows={5} {...props} aria-describedby={description} /> : <input id={id} {...props} aria-describedby={description} />
+  }}</Field>
 }
 export function Select({ label, options, ...props }) {
   return <Field label={label}>{id => <select id={id} {...props}>{options.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select>}</Field>
 }
 export function Notice({ error, message }) {
-  return <>{error && <p className="instructor-error" role="alert">{error}</p>}{message && <p role="status" className="instructor-success">{message}</p>}</>
+  return <>{error && <p className="instructor-error studio-action-notice" role="alert">{error}</p>}{message && <p role="status" className="instructor-success studio-action-notice">{message}</p>}</>
 }

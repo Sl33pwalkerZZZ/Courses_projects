@@ -1,0 +1,27 @@
+/* D7.3: assessment-owned reflow; shared Studio shell and learning UI unchanged. */
+#root .studio-quiz-editor,
+#root .studio-submission-card { min-width: 0; background: var(--v2-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.studio-quiz-editor :is(h3,h4,p,label,legend), .instructor-assignment-editor :is(p,label,legend), .studio-submission-card :is(h3,h4,p,dt,dd,label,summary) { overflow-wrap: anywhere; }
+.studio-quiz-editor :is(input,textarea,select), .instructor-assignment-editor :is(input,textarea,select) { min-width: 0; max-width: 100%; }
+.studio-quiz-editor .instructor-choice { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 12px; align-items: end; }
+.studio-quiz-editor .instructor-choice > .instructor-field { min-width: 0; }
+.studio-quiz-editor .instructor-check { align-self: center; }
+.studio-quiz-editor .instructor-choice button { min-width: 44px; min-height: 44px; }
+#root .studio-submission-card .instructor-rubric { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+#root .studio-submission-card .instructor-rubric label { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#root .studio-submission-card .instructor-rubric input { width: 100%; max-width: 10ch; min-width: 0; box-sizing: border-box; }
+.studio-submission-card .instructor-rubric > p { grid-column: 1/-1; }
+.studio-submission-card .instructor-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+.studio-submission-version { color: var(--v2-text-muted); font-size: .875rem; line-height: 1.6; }
+.studio-reviewed-rubric { display: grid; gap: 12px; }
+.studio-reviewed-rubric > div { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 16px; }
+.studio-reviewed-rubric dd { margin: 0; font-variant-numeric: tabular-nums; }
+.studio-quiz-editor :focus-visible, .instructor-assignment-editor :focus-visible, .studio-submission-card :focus-visible { outline: 3px solid var(--v2-link); outline-offset: 3px; }
+@media(max-width: 900px) {
+ .studio-quiz-editor .instructor-choice { grid-template-columns: minmax(0,1fr) auto; }
+ .studio-quiz-editor .instructor-choice > .instructor-field { grid-column: 1/-1; }
+ #root .studio-submission-card .instructor-rubric { grid-template-columns: minmax(0,1fr); }
+}
+@media(max-width: 479px) {
+ .studio-quiz-editor .instructor-actions, .instructor-assignment-editor .instructor-actions, .studio-submission-card .instructor-actions { display: grid; grid-template-columns: minmax(0,1fr); }
+}

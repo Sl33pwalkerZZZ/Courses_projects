@@ -39,15 +39,15 @@ body { background: var(--v2-canvas); }
 @media(max-width:767px) { #root .site-header { width: calc(100% - 24px); margin-top: 8px; top: 8px; border-radius: 14px; } #root .header-inner { padding: 8px 12px; min-height: 60px; gap: 8px; } #root .brand { font-size: 17px; } #root .studio-command-shell--overview .studio-command-navigation { flex-direction: column; } #root .studio-command-shell--overview .studio-command-navigation a { width: 100%; } }
 #root .studio-footer { margin-top: 32px; background: var(--v2-surface); border-top: 1px solid var(--glass-border); }
 #root .studio-footer-inner { max-width: 1440px; margin: auto; padding: 48px 48px 24px; }
-#root .studio-footer-top { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 48px; }
+#root .studio-footer-top { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr); gap: 48px; }
 #root .studio-footer-about p { max-width: 42ch; font-size: .875rem; line-height: 1.75; }
 #root .studio-footer nav { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 #root .studio-footer nav h2 { font-size: .9375rem; line-height: 1.5; font-weight: 600; margin: 0 0 12px; letter-spacing: 0; }
-#root .studio-footer nav a { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--v2-text-muted); }
+#root .studio-footer nav a { max-width: 100%; line-height: 1.5; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--v2-text-muted); }
 #root .studio-footer nav a:hover { color: var(--v2-link); }
 #root .studio-footer-bottom { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--v2-border); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: .75rem; }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { #root .studio-footer { background: var(--glass-surface); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); } }
-@media(max-width:767px) { #root .studio-footer-inner { padding: 32px 20px 24px; } #root .studio-footer-top { grid-template-columns: 1fr 1fr; gap: 28px 24px; } #root .studio-footer-about { grid-column: 1 / -1; } }
+@media(max-width:767px) { #root .studio-footer-inner { padding: 32px 20px 24px; } #root .studio-footer-top { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 28px 24px; } #root .studio-footer-about { grid-column: 1 / -1; } }
 @media(max-width:359px) { #root .studio-footer-top { grid-template-columns: 1fr; } }
 /* D3.2: material roles, perceptible depth, readable dense controls. */
 #root .site-header { max-width:2240px; }
@@ -66,3 +66,6 @@ body { background: var(--v2-canvas); }
 @media(prefers-reduced-motion:reduce) { #root .v2-button { transition:none; } #root .v2-button:active { transform:none; } #root .v2-dialog[open],#root .header-menu { animation:none; } }
 #root .studio-container { width:100%; max-width:none; padding:0; }
 #root .header-inner { max-width:2240px; }
+
+/* Preserve footer columns while allowing long labels at enlarged text sizes. */
+#root .studio-footer-top > * { min-width: 0; overflow-wrap: anywhere; }

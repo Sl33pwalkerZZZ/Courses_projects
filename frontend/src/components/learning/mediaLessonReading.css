@@ -38,3 +38,7 @@
 .media-lesson-section + .media-lesson-section { padding-top: 24px; border-top: 1px solid var(--v2-border); }
 .media-lesson-section--example, .media-lesson-section--practice { padding: 24px; }
 @media(max-width:600px) { .lesson-section-navigation { padding-inline: 16px; } .media-lesson-section--example, .media-lesson-section--practice { padding: 20px 16px; } }
+
+/* Keep section titles and media comfortably separated without nested decoration. */
+.media-lesson-section > .lesson-attachment { margin-block: 1.75rem; }
+@media (max-width: 600px) { .lesson-section-navigation { margin-block-end: 28px; } .media-lesson-section + .media-lesson-section { padding-block-start: 20px; } }

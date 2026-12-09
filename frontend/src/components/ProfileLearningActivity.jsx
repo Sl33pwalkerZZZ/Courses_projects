@@ -11,7 +11,6 @@ export function LearningActivityPanel({ activity, loading, error, onRetry }) {
   const number = new Intl.NumberFormat(i18n.resolvedLanguage)
   return <section className="profile-learning-activity" aria-labelledby="profile-activity-title" aria-busy={loading}>
     <div className="profile-activity-heading"><div>
-      <p className="eyebrow">{t('activity.eyebrow')}</p>
       <h2 id="profile-activity-title">{t('activity.title')}</h2>
       <p>{t('activity.description')}</p>
     </div><CalendarDays size={25} strokeWidth={1.4} aria-hidden="true" /></div>
