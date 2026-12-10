@@ -12,7 +12,7 @@ colors:
   light-surface: "#FAFCFE"
   light-elevated: "#DDE7EE"
   light-text: "#17232E"
-  light-muted: "#435B6D"
+  light-muted: "#3B5365"
   light-action: "#156B73"
   light-link: "#105F68"
 typography:
@@ -69,7 +69,7 @@ components:
 |---|---|---|
 | Canvas | #0B1017 | #EEF2F5 |
 | Surface / raised | #121C28 / #1C2A38 | #FAFCFE / #DDE7EE |
-| Text / secondary | #EDF3F7 / #B1C0CE | #17232E / #435B6D |
+| Text / secondary | #EDF3F7 / #B1C0CE | #17232E / #3B5365 |
 | Action / on action | #78DCD5 / #0B1017 | #156B73 / #FFFFFF |
 | Link / focus | #90E1DC / #90E1DC | #105F68 / #146C76 |
 | Control border | #8199AC | #5D778A |
@@ -142,3 +142,8 @@ Muted на прозрачных материалах: dark `#C2D1DD`, light `#34
 Firefox143 без API использует420ms переход реальных цветов/границ/теней и небольшой декоративный ripple; при runtime-отказе snapshot/WAAPI применяется тот же fallback. Reduced motion и скрытый документ меняют тему сразу. Rapid toggle — latest request wins, старые callbacks инвалидируются. По окончании filled WAAPI явно cancel, native snapshot skip/release; все temporary attrs/ripples очищаются.
 
 Liquid field при reveal приостанавливает физическое движение; при fallback смешивает прошлые/новые пиксели420ms без нового full-screen filter. Фокус, scroll, медиаплееры и введённые данные остаются в живом DOM. Не обещать smooth60FPS/устойчивые24FPS по headless кадрам. Фактические проверки, ограничения и личная приёмка: [D4](docs/design/D4_THEME_TRANSITIONS.md).
+
+
+### D8.3: контраст вторичного текста
+
+Светлый secondary `#3B5365` выбран после rendered liquid-backdrop measurement: прежний `#435B6D` опускался до4.462:1 на hero stage label. Пять повторных samples после исправления:5.051–5.160:1. Это sampled AA regression, не гарантия каждого кадра; dark palette и glass materials неизменны. См. `docs/design/D8_3_ACCESSIBILITY_QA.md`.

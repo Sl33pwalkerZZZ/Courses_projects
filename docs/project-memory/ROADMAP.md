@@ -1,5 +1,13 @@
 # Roadmap
 
+## D7.2b — выполнено, ожидается review (2026-12-02)
+
+Scoped course/curriculum/section/file UX завершён без изменения API/guards. Frontend564PASS, focused151PASS; настоящий изолированный Firefox:144 editor layouts и13 final interaction checksPASS. Shared-footer390RU/root200 overflow остаётся отдельно; original before evidence утрачен вместе с /tmp, after и помеченная реконструкция сохранены. См. docs/instructor-studio/d7-2b-course-curriculum-ux.md. D7.3 quiz/assignment authoring/review, D7.4 publication и D7.5 integrated acceptance требуют отдельных задач; не начаты.
+
+## D7.1 — выполнено, ожидается owner review (2026-12-02)
+
+D6.1–D6.6 и D7.2a сохранены незакоммиченными. D7.1 Dashboard: реальные очереди действий, компактная сводка и course rows; frontend555PASS, synthetic Firefox159checksPASS. См. docs/instructor-studio/d7-1-dashboard-ux.md. Следующие D7.2b–D7.5 не начаты; полная авторизованная интеграционная проверка и визуальная приёмка отдельно. Публикация/сертификаты/deployment не разрешены этим этапом.
+
 ## Актуальный план D3.2–F7 (решение владельца,2026-11-25)
 
 Цель — публичный AI Courses v1.0 с двумя завершёнными курсами и встроенным AI Tutor. Новые курсы отложены до первого запуска. Это план, не разрешение автоматически выполнять последующие стадии. Course10 остаётся черновиком до отдельного решения владельца.
@@ -86,3 +94,11 @@
 - No publication, migration, import, commit or push is authorized by this roadmap.
 
 Evidence: `docs/project-audit/02-course-content-and-database-audit.md`, `03-media-and-production-audit.md`, `04-technical-quality-and-bug-audit.md`.
+
+## D7.3 — результат 2026-12-03
+
+Assessment draft safety и submission review UX реализованы и проверены на изолированном API/Firefox; ожидают ручной приёмки владельцем. D7.4/D7.5 не начаты. Отдельный известный shared-shell пункт: footer reflow при 390px/RU/200% root text; не скрывать overflow. Отчёт: docs/instructor-studio/d7-3-assessment-review-ux.md.
+
+## D7.4 — результат 2026-12-03
+
+Publication readiness/contextual navigation/request/admin states проверены на изолированном Django и Firefox; ожидается ручная приёмка. Следующее предлагаемое D7.5: один полный изолированный Studio regression с сохранением D7.2/D7.3 draft safety и публикацией только синтетического курса. Shared-footer390RU/root200 остаётся отдельным согласуемым QA-пунктом. D7.5/D8/F не начаты. Отчёт docs/instructor-studio/d7-4-publication-readiness-permissions.md.

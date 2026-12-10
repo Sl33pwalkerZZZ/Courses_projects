@@ -1,5 +1,52 @@
 # Architectural and Project Decisions
 
+## 2026-12-02 — D7.2b: operational editor hierarchy без изменения контрактов
+
+- UI уточняется scoped classes поверх существующих CourseWorkspace/metadata/lesson draft hooks; плотный текст/формы остаются на opaque surfaces, navigation/context сохраняют approved glass hierarchy. Selected lesson следует editing state, не новому routing/state model.
+- Файлы показывают только API kind/label/filename и существующие placement/pair relations. Размеры, remove/replace и processing states не выдумываются. New source_sections/rename/move semantics не вводятся.
+- Editor reflow и общий page overflow учитываются отдельно; shared-footer390RU/200% остаётся явным follow-up. Утраченным screenshot нельзя приписывать доступный before evidence; CSS-disabled comparison помечается реконструкцией. См. D7.2b report.
+
+## 2026-12-02 — D7.1: dashboard actions следуют API и authority
+
+- Dashboard priority queue использует только pending_submissions/pending_publications из существующего scoped API. Publication review action виден только moderator; author count остаётся неинтерактивным ожиданием. Enrollment counts и per-course request status не выдумываются.
+- is_published отображается отдельно от публикационной заявки; точное состояние заявки остаётся в Publication. Course rows и операционная иерархия обновляются без вмешательства в editors/dirty guards.
+- Synthetic component browser matrix не объявляется authenticated Django E2E. Source/role contract подтверждён отдельно; full integrated acceptance относится к D7.5.
+- Доказательства и ограничения: docs/instructor-studio/d7-1-dashboard-ux.md.
+
+
+## 2026-12-01 — D7.2a: baseline metadata и pending navigation
+
+- Metadata существующего draft используют тот же проверенный S2.1 navigation/beforeunload mechanism с отдельным confirmation key; lesson default остаётся прежним. Не вводим второй router blocker и не меняем BrowserRouter.
+- Базовая форма metadata нормализует только представление direction ID; successful response подтверждает submitted snapshot, не newer input. Pending write тоже блокирует уход, даже если поля вернулись к старому baseline: сервер ещё может принять другую версию.
+- Draft остаётся в памяти, без browser storage. Abort не является гарантированным undo принятого PATCH. Create/WordImport и quiz/assignment guard остаются отдельными задачами.
+- Проверки/границы: docs/instructor-studio/d7-2a-course-metadata-draft.md.
+
+
+## 2026-12-01 — D6.6: reflow и streaming-fixture lifecycle
+
+- Для200% текста в узком learning workspace сохраняем размеры/содержимое и разрешаем intrinsic flex shrink и перенос только внутри assignment/rubric/completion компонентов. Не используем overflow:hidden как маскировку проблемы и не меняем shared shell.
+- Streaming response внутри Django TestCase закрывается штатным test-client iterator lifecycle (либо полным вычитыванием небольшой fixture), не прямым response.close(), вызывающим request_finished внутри atomic. Тест прерванного потока проверен на файловой SQLite; production cleanup/гранты не меняются.
+- Исчезнувшие временные E2E артефакты не считаются восстановленными: прошлые подтверждённые результаты явно отделяются от повторённых проверок. Ограниченные не содержащие секретов browser evidence сохраняются в docs/design/screenshots/d66/.
+- См. docs/design/D6_INTEGRATED_QA.md. D7/D8 требуют следующей задачи владельца.
+
+
+## 2026-11-27 — learning-first Profile without coupled resources (D6.5)
+
+- Primary Profile action is an available next lesson from existing enrollment data. Preserve API ordering; without last-visited data, do not claim recency, invent a recommended lesson or reorder courses. Show continuation once prominently without a second progress visualization; enrolled cards retain their own existing actions and one native accessible progress indicator each.
+- DOM and visual order agree: account, continuation, navigation, courses, applications/certificates, activity. Keep dense course cards opaque; use established tokens rather than a new dashboard palette or decorative metrics. Activity remains fully available, with its actual dates/statistics and keyboard calendar.
+- Profile presentation may be extracted for testing, but account/enrollment loading and contextual retry remain separate resources under the same generation-keyed private subtree. Independent sections do not wait for enrollment success; failed access clears unavailable data and retained network-error data is identified as last-confirmed, including continuation. Certificate rules and backend access remain authoritative.
+
+## 2026-11-27 — conservative assessment presentation (D6.4)
+
+- Treat assignment descriptions as canonical plain text: paragraph boundaries may improve presentation, but retain original separators/textContent and do not infer course-specific headings, requirements or Markdown. Reuse this renderer in student and Studio views.
+- Display rubric feedback per submission revision using existing canonical criterion keys/labels and valid integer0–25 values. Show a total only for all four available valid scores; missing/partial values remain unknown. Backend grading remains authoritative.
+- Use native details/summary for optional quiz guidance and compact mobile question navigation. Preserve direct access to every question and explicitly restore focus after collapsed-map navigation. No attempt/scoring policy changes or new dependencies.
+
+## 2026-11-27 — independent, session-scoped Profile resources
+
+- Profile account metadata and enrollments are independent resources, each with contextual retry and last-confirmed same-session data. Unknown/error is not an empty course list. Network failure does not unmount unrelated activity, applications or issued certificates. Role-dependent controls require known account metadata; server authorization remains authoritative.
+- Profile's complete private subtree is reset by auth generation and removed on logout; resource requests additionally abort and reject stale-generation callbacks. No private Profile cache is persisted across accounts. D6.1 retains the smallest pending-input solution: native disabled fieldset and synchronous request lock, not autosave or changed submission semantics.
+
 ## 2026-11-26 — owner-authorized release rotation and production-only beta
 
 - Supersedes the earlier active-key push blocker: remove the exposed signing key from current source, require a private production environment secret and never accept the historic key as fallback. Leave already-public history unchanged. Local development uses a stable private ignored mode600 key; preserve unrelated local settings changes outside the commit. Production entrypoint is config.production, fails closed, disables DEBUG/issuance, isolates private media and uses SMTP.
@@ -215,3 +262,41 @@ S5.1 supports existing final_media_project in the Studio selector and assignment
 ## Studio section creation uses existing title anchors (2026-11-18)
 
 Creation appends source_sections and exact standalone heading paragraphs in text_content through the existing lesson PATCH, without another section model or API field. First-section creation explicitly places a chosen heading before existing plain text, preserving that text inside the section to satisfy the current renderer's first-heading rule. Legacy teaching-block/identifier lessons retain their existing editor until an explicit conversion workflow exists. New anchor validation protects orphan media from accidental reassociation; unchanged legacy metadata is not normalized retroactively. Pending creation fields are local dirty state only, never persisted as competing content. See docs/instructor-studio/section-creation-101848f.md.
+
+## 2026-12-03 — один guard для локального и маршрутного перехода assessment
+
+StudioDraftScope агрегирует dirty/saving дочерних форм и переиспользует useStudioDraftGuard; локальный lesson picker обязан явно подтверждать переход. Baseline обновляется успешным ответом, более новый ввод сохраняется. Черновики только in-memory. Review POST блокирует поля до ответа; успешное решение может локально заменить лишь уже авторизованную строку с тем же ID и большей revision, чтобы сбой следующего GET не возвращал старые действия. Серверные locks, revision и permissions остаются окончательной проверкой. См. docs/instructor-studio/d7-3-assessment-review-ux.md.
+
+## 2026-12-03 — publication UX следует полному серверному snapshot
+
+Полный набор семи boolean gates обязателен для сообщения готовности; cached snapshot при loading/error не является подтверждённой готовностью. Stale pending выводится только из полного существующего контракта (assessment acknowledgement снимается при fingerprint mismatch), не создаёт новый request status. Exact lesson CTA разрешён лишь при однозначном сохранённом контексте; иначе общий assessment editor. Lesson selection через query валидируется по текущему курсу и использует единый StudioDraftScope, а не второй local confirm. Backend requirements/fingerprint/permissions остаются окончательной проверкой. См. docs/instructor-studio/d7-4-publication-readiness-permissions.md.
+
+
+## 2026-12-04 — создание курса защищает draft; pending write защищает выход
+
+Новый course draft участвует в существующем Studio guard, а его поля блокируются на время create POST. Redirect происходит после commit принятого baseline, чтобы собственный успешный create не вызывал discard-dialog. Для lesson dirty guard учитывается action.busy даже после возврата полей к старому baseline: незавершённый запрос всё ещё может изменить сервер. Более новый ввод продолжает сохраняться существующим snapshot acknowledgement. API, правила публикации и security не меняются. Подтверждено настоящим isolated Firefox+Django D7.5; см. docs/instructor-studio/d7-5-integrated-qa.md.
+
+
+## 2026-12-07 — reflow и descriptions без изменения upload contract
+
+При увеличении текста grid/flex-дети должны допускать shrink (`minmax(0,…)`, `min-width:0`), а длинные локализованные слова — перенос. Нельзя маскировать overflow глобальным clipping или уменьшением шрифта. Shared upload Input связывает instance-scoped hint с полем и объединяет существующие aria-describedby IDs; только реальные file validation errors объявляют file-invalid. Лимиты и lifecycle остаются на существующем контракте. D8.1 подтверждён432 actual Firefox geometry cases и isolated API503 retention; DOM semantics не заменяют проверку экранным диктором. См. docs/design/D8_1_REFLOW_ACCESSIBILITY.md.
+
+
+## 2026-12-07 — motion следует подтверждённому состоянию, не меняет workflow
+
+Studio SaveStatus — presentation над текущими busy/error/dirty и acknowledged success. Новые edits выше старого success; начальный clean нейтрален. Один polite status, подробная ошибка — прежний alert; generic error status не дублирует announcement. Финитные CSS120–180ms эффекты включены только при no-preference; закрытие AI Guide немедленно сохраняет существующий focus lifecycle. Lesson completion check разрешён только существующим server-confirmed gate, без particles/optimistic percentages. Native Profile progress и уже корректные disclosure animations не заменяются ради единого эффекта. D8.2 owner numbering имеет приоритет над предложенной D8.0 таблицей; последующие стадии требуют отдельного задания. См. docs/design/D8_2_MICROINTERACTIONS.md.
+
+
+## 2026-12-08 — accessibility evidence разделяет DOM, native zoom и AT
+
+Контраст translucent UI проверяется на реальном composited backdrop, не только opaque surface token: light secondary усилен до#3B5365 после подтверждённого4.462:1 hero sample; measured after min5.051:1. Regression закрепляет samples, не обещает все animation frames. Firefox `browser.fullZoom` в общей Marionette/BiDi session меняет effective CSS viewport/DPR без root/CSS zoom; такие результаты отдельно от root200% из D8.1/D8.2. DOM/keyboard automation не заменяют AT/cross-engine acceptance: отсутствующий Chromium и недоступный DISPLAY для Orca остаются явными ограничениями. Не исправлять speculative dialog/live-region риски без воспроизведения. См. docs/design/D8_3_ACCESSIBILITY_QA.md.
+
+
+## 2026-12-08 — оптимизация по measured workload, не по предупреждению bundler
+
+D8.4 сохраняет ASCII glyph grid через Canvas row batching лишь при supported letterSpacing и одинаковых реальных advance всех authored glyphs. Context принадлежит компоненту с default0px tracking; metric cache инвалидируется при font/cell change и fonts.ready, несовместимые браузеры/шрифты используют прежний per-character path.6 actual Firefox RGBA comparisons0differences; Canvas microbench улучшен, whole-page/sustainedFPS не обещаются. Lazy entirecatalog отклонён несмотря на меньший entry: primary hero не должен получать лишнюю ступень ради warning. Main>500kB остаётся documented debt. Public performance comparisons обязаны явно проверять одинаковое auth state: reused synthetic session может сделать anonymous baseline несопоставимым с final. Raw ResourceTiming/короткий RAF sample не равны fieldCWV/INP/CLS. См. docs/design/D8_4_PERFORMANCE.md.
+
+
+## 2026-12-09 — compact summary отделяет вторичную позицию вопроса
+
+Увеличенный текст требует реальной точки переноса между primary summary label и secondary position: inline margin не заменяет её и может соединить соседние text fragments в длинное слово. В quiz navigation secondary span теперь block с4px block gap и anywhere wrapping; native details, локализации, scoring и desktop hidden-summary сохранены. Structural/SSR regression дополняется actualFirefox320/root200 measurements321→308px и324-state rerun; отсутствие ошибок в synthetic fixture само по себе не является полной browser/AT приёмкой. См. docs/design/D8_5_FINAL_REGRESSION.md.
