@@ -14,6 +14,8 @@ const CourseDetail = lazy(() => import('./pages/CourseDetail'))
 const LessonView = lazy(() => import('./pages/LessonView'))
 const Login = lazy(() => import('./pages/Login'))
 const Register = lazy(() => import('./pages/Register'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const Profile = lazy(() => import('./pages/Profile'))
 const CertificateVerification = lazy(() => import('./pages/CertificateVerification'))
 const InstructorPreview = lazy(() => import('./pages/InstructorPreview'))
@@ -37,7 +39,7 @@ export default function App() {
   const session = useAuthSession()
   const authed = session.authenticated
   const { pathname } = useLocation()
-  const isAuthPage = pathname === '/login' || pathname === '/register'
+  const isAuthPage = ['/login', '/register', '/forgot-password', '/reset-password'].includes(pathname)
   const pageClassName = isAuthPage ? 'auth-container'
     : pathname === '/' ? 'catalog-container v2-home'
       : pathname === '/profile' ? 'dashboard-container'
@@ -66,6 +68,8 @@ export default function App() {
               <Route path="/" element={<CourseCatalog />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/certificates/verify/:verificationId" element={<CertificateVerification key={pathname} />} />
               <Route path="/profile" element={authed ? <Profile key={session.generation} /> : <Navigate to="/login" replace />} />
               <Route path="/courses/:slug" element={<CourseDetail key={session.generation} />} />

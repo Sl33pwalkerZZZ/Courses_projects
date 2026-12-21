@@ -25,6 +25,8 @@
 .curriculum-lesson > svg { flex-shrink: 0; color: var(--v2-text-muted); }
 .curriculum-lesson > span:not(.sr-only) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .curriculum-lesson-locked { color: var(--v2-text-muted); }
+.curriculum-lesson-locked:hover { color: var(--v2-link); text-decoration: underline; text-underline-offset: 4px; }
+.curriculum-lesson-locked:focus-visible { outline-offset: -2px; }
 .curriculum-lesson-link { color: var(--v2-text); }
 .curriculum-lesson-link:hover { color: var(--v2-link); text-decoration: underline; text-underline-offset: 4px; }
 .curriculum-lesson-link > svg:last-child { color: var(--v2-link); }

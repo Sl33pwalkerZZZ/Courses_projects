@@ -4,15 +4,17 @@ import { motion } from 'motion/react'
 import { useReducedMotion } from '../hooks/useMotionPreferences'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { loginForCourse } from '../utils/authNavigation'
 import './CourseCurriculum.css'
 
-export default function CourseCurriculum({ modules = [], canAccessLessons = false }) {
+export default function CourseCurriculum({ modules = [], canAccessLessons = false, authed = false, courseSlug = '' }) {
   const { t, i18n } = useTranslation()
   const reducedMotion = useReducedMotion()
   const curriculumId = useId()
   const [expanded, setExpanded] = useState(() => new Set(modules.length ? [modules[0].id] : []))
   const allExpanded = modules.length > 0 && modules.every((module) => expanded.has(module.id))
   const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage, { minimumIntegerDigits: 2 })
+  const lockedHintId = `${curriculumId}-locked-hint`
 
   function toggleModule(id) {
     setExpanded((current) => {
@@ -33,6 +35,7 @@ export default function CourseCurriculum({ modules = [], canAccessLessons = fals
         </button>}
       </div>
       {!canAccessLessons && modules.length > 0 && <p className="curriculum-preview-note"><LockKeyhole size={14} aria-hidden="true" />{t('courseOverview.previewNote')}</p>}
+      {!canAccessLessons && modules.length > 0 && <p className="sr-only" id={lockedHintId}>{t(authed ? 'courseOverview.lockedAccessOptions' : 'courseOverview.lockedSignIn')}</p>}
       {modules.length ? <div className="curriculum-modules">
         {modules.map((module, index) => {
           const isExpanded = expanded.has(module.id)
@@ -59,10 +62,14 @@ export default function CourseCurriculum({ modules = [], canAccessLessons = fals
                     {lessons.map((lesson) => <li key={lesson.id}>
                       {canAccessLessons ? <Link className="curriculum-lesson curriculum-lesson-link" to={`/lessons/${lesson.id}`}>
                         <BookOpen size={15} aria-hidden="true" /><span>{lesson.title}</span><ArrowUpRight size={16} aria-hidden="true" />
-                      </Link> : <div className="curriculum-lesson curriculum-lesson-locked">
+                      </Link> : authed ? <a className="curriculum-lesson curriculum-lesson-locked" href="#course-access"
+                        aria-describedby={lockedHintId}>
                         <BookOpen size={15} aria-hidden="true" /><span>{lesson.title}</span><LockKeyhole size={15} aria-hidden="true" />
                         <span className="sr-only">{t('courseOverview.lockedLesson')}</span>
-                      </div>}
+                      </a> : <Link className="curriculum-lesson curriculum-lesson-locked" to={loginForCourse(courseSlug)} aria-describedby={lockedHintId}>
+                        <BookOpen size={15} aria-hidden="true" /><span>{lesson.title}</span><LockKeyhole size={15} aria-hidden="true" />
+                        <span className="sr-only">{t('courseOverview.lockedLesson')}</span>
+                      </Link>}
                     </li>)}
                   </ol> : <p className="curriculum-empty-lessons">{t('courseOverview.noLessons')}</p>}
                 </div>

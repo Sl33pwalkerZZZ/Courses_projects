@@ -216,6 +216,27 @@ export async function register(username, email, password) {
   return login(username, password)
 }
 
+async function postPasswordRecovery(path, payload, { signal } = {}) {
+  const generation = getAuthSession().generation
+  try {
+    // Recovery is intentionally anonymous: no access token, refresh, or retries.
+    const response = await authApi.post(path, payload, { signal })
+    requireSession(generation, true)
+    return response.data
+  } catch (error) {
+    requireSession(generation, true)
+    throw error
+  }
+}
+
+export function requestPasswordReset(email, language, options) {
+  return postPasswordRecovery('/auth/password-reset/', { email, language }, options)
+}
+
+export function confirmPasswordReset(payload, options) {
+  return postPasswordRecovery('/auth/password-reset/confirm/', payload, options)
+}
+
 export function logout() {
   loginAttempt += 1
   localStorage.removeItem('access')

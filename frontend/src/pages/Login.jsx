@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { login } from '../api'
 import { ArrowUpRight } from 'lucide-react'
 import AuthLayout from '../components/AuthLayout'
 import AuthField from '../components/AuthField'
 import Button from '../components/ui/Button'
 import AuthError from '../components/AuthError'
+import { safeCourseReturn } from '../utils/authNavigation'
 
 export default function Login() {
   const { t } = useTranslation()
@@ -15,6 +16,7 @@ export default function Login() {
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -23,7 +25,8 @@ export default function Login() {
     setSubmitting(true)
     try {
       await login(username, password)
-      navigate('/')
+      const destinations = searchParams.getAll('returnTo')
+      navigate(safeCourseReturn(destinations.length === 1 ? destinations[0] : null), { replace: true })
     } catch (err) {
       setError(err.response?.status === 401 ? 'auth.loginError' : 'auth.connectionError')
     } finally {
@@ -45,6 +48,7 @@ export default function Login() {
           {t(submitting ? 'auth.signingIn' : 'auth.login')} <ArrowUpRight size={17} aria-hidden="true" />
         </Button>
       </form>
+      <p className="auth-secondary-action"><Link to="/forgot-password">{t('auth.forgotPassword')}</Link></p>
       <p className="auth-switch">{t('auth.noAccount')} <Link to="/register">{t('auth.register')}</Link></p>
     </AuthLayout>
   )

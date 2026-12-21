@@ -112,9 +112,9 @@ function CourseContent({ slug, authed }) {
       <div className="course-overview-grid">
         <aside className="course-overview-sidebar" aria-labelledby="course-access-title">
           <Reveal immediate delay={0.1}>
-            <div className="course-overview-access" id="course-access">
+            <div className="course-overview-access" id="course-access" tabIndex={-1} aria-labelledby="course-access-title">
               <span className="course-overview-access-icon" aria-hidden="true"><BookOpen size={23} strokeWidth={1.4} /></span>
-              <h2 id="course-access-title">{t('courseOverview.accessTitle')}</h2>
+              <h2 id="course-access-title" tabIndex={-1}>{t('courseOverview.accessTitle')}</h2>
               <p className="course-overview-access-policy">{t(course.enrollment_mode === 'open' ? 'courseOverview.openAccess' : 'courseOverview.approvalAccess')}</p>
               <CourseEnrollment course={course} authed={authed} onEnrollmentChange={setEnrollment} />
               <a className="course-overview-syllabus-link" href="#course-curriculum">{t('profile.viewCurriculum')}<ArrowUpRight size={16} aria-hidden="true" /></a>
@@ -132,7 +132,7 @@ function CourseContent({ slug, authed }) {
             </section>
           </Reveal>
           <Reveal immediate delay={0.1}>
-            <CourseCurriculum modules={modules} canAccessLessons={canAccessLessons} />
+            <CourseCurriculum modules={modules} canAccessLessons={canAccessLessons} authed={authed} courseSlug={course.slug} />
           </Reveal>
         </div>
       </div>

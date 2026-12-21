@@ -184,7 +184,30 @@
     "hidePassword": "Hide password",
     "signingIn": "Signing in…",
     "creatingAccount": "Creating account…",
-    "connectionError": "Could not sign in. Check your connection and try again."
+    "connectionError": "Could not sign in. Check your connection and try again.",
+    "forgotPassword": "Forgot password?",
+    "recoverWelcome": "Return to learning",
+    "recoverDescription": "Recover access to your account.",
+    "recoverTitle": "Reset your password",
+    "recoverFormDescription": "Enter your account email. We do not disclose whether an address is registered.",
+    "recoverEmail": "Account email",
+    "recoverSend": "Request reset link",
+    "recoverSending": "Sending request…",
+    "recoverSent": "Check your email: if recovery is available for this address, you will receive a link. If no message arrives, try again later.",
+    "recoverRetry": "Request again",
+    "backToLogin": "Back to sign in",
+    "recoverUnavailable": "The request could not be completed. Please try again later.",
+    "recoverThrottled": "Too many attempts. Please wait and try again.",
+    "resetTitle": "Choose a new password",
+    "resetFormDescription": "Set a new password for your account.",
+    "newPassword": "New password",
+    "confirmNewPassword": "Confirm new password",
+    "passwordMismatch": "The passwords do not match.",
+    "passwordPolicyError": "Choose a stronger password: at least 8 characters, not entirely numeric and not similar to your account details.",
+    "resetInvalid": "This link is invalid, expired or already used. Request a new link.",
+    "resetSubmit": "Save new password",
+    "resetSubmitting": "Saving password…",
+    "resetComplete": "Your password has changed. Sign in with your new password."
   },
   "course": {
     "notFound": "Course not found.",
@@ -223,7 +246,9 @@
     "accessEyebrow": "YOUR LEARNING",
     "accessTitle": "Course access",
     "approvalAccess": "Access is granted after an administrator approves your application.",
-    "openAccess": "This course supports immediate enrollment."
+    "openAccess": "This course supports immediate enrollment.",
+    "lockedSignIn": "Sign in to request course access. You will return to this course after signing in.",
+    "lockedAccessOptions": "Go to course access options and your application status."
   },
   "enrollment": {
     "sectionLabel": "Course enrollment",

@@ -3,6 +3,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import api from '../api'
 import { enrollmentErrorKey, loadCourseEnrollment } from '../utils/enrollment'
+import { loginForCourse } from '../utils/authNavigation'
 import './CourseEnrollment.css'
 
 export default function CourseEnrollment({ course, authed, onEnrollmentChange }) {
@@ -118,7 +119,7 @@ export default function CourseEnrollment({ course, authed, onEnrollmentChange })
   let content
   if (!authed) {
     content = <p><Trans i18nKey={requiresApproval ? 'enrollment.signInToRequest' : 'course.signInToStart'}
-      components={{ signIn: <Link to="/login" /> }} /></p>
+      components={{ signIn: <Link to={loginForCourse(course.slug)} /> }} /></p>
   } else if (loading) {
     content = <p role="status">{t('common.loading')}</p>
   } else if (loadError) {

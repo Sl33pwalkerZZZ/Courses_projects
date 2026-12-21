@@ -52,7 +52,7 @@ test('first module is expanded and other panels are inert and hidden from assist
   assert.match(html, />20<\/span>/)
 })
 
-test('public curriculum displays lesson titles and locks without links or protected bodies', () => {
+test('public curriculum displays lesson titles and locks without protected lesson links or bodies', () => {
   const html = render(CourseCurriculum, { modules })
   assert.match(html, /First lesson/)
   assert.match(html, /Second lesson/)
@@ -92,7 +92,7 @@ for (const language of ['en', 'ru', 'kk']) {
   test(`existing anonymous enrollment state keeps its login link in ${language}`, () => {
     const course = { slug: 'test', title: 'Existing title', enrollment_mode: 'approval', modules }
     const html = render(CourseEnrollment, { course, authed: false, onEnrollmentChange: () => {} }, language)
-    assert.match(html, /href="\/login"/)
+    assert.match(html, /href="\/login\?returnTo=%2Fcourses%2Ftest"/)
     assert.doesNotMatch(html, /<form|<textarea/)
     assert.doesNotMatch(html, /enrollment\.[a-zA-Z]/)
   })
@@ -111,7 +111,7 @@ test('open enrollment keeps the existing anonymous sign-in behavior', () => {
   const html = render(CourseEnrollment, {
     course: { slug: 'test', enrollment_mode: 'open', modules }, authed: false, onEnrollmentChange: () => {},
   })
-  assert.match(html, /href="\/login"/)
+  assert.match(html, /href="\/login\?returnTo=%2Fcourses%2Ftest"/)
   assert.match(html, /to start the course/)
 })
 
@@ -135,4 +135,26 @@ test('complete authorized curriculum retains all modules and lesson links withou
   assert.equal((authorized.match(/href="\/lessons\//g) || []).length, 16)
   assert.doesNotMatch(publicView, /href="\/lessons\//)
   assert.doesNotMatch(authorized + publicView, /aria-valuenow|0%|100%|completed/)
+})
+
+for (const language of ['en', 'ru', 'kk']) {
+  test(`locked curriculum uses safe course login return and a translated description in ${language}`, () => {
+    const html = render(CourseCurriculum, { modules, courseSlug: 'fixture-course' }, language)
+    assert.equal((html.match(/href="\/login\?returnTo=%2Fcourses%2Ffixture-course"/g) || []).length, 3)
+    assert.match(html, /aria-describedby="[^"]+-locked-hint"/)
+    assert.ok(html.includes(translations.get(language).t('courseOverview.lockedSignIn')))
+    assert.doesNotMatch(html, /href="\/lessons\/|Protected body|courseOverview\./)
+  })
+
+  test(`authenticated locked curriculum goes to existing access options in ${language}`, () => {
+    const html = render(CourseCurriculum, { modules, authed: true, courseSlug: 'fixture-course' }, language)
+    assert.equal((html.match(/href="#course-access"/g) || []).length, 3)
+    assert.ok(html.includes(translations.get(language).t('courseOverview.lockedAccessOptions')))
+    assert.doesNotMatch(html, /href="\/login|href="\/lessons\/|Protected body/)
+  })
+}
+
+test('the existing course-access fragment target is focusable for native keyboard navigation', async () => {
+  const source = await readFile(new URL('../src/pages/CourseDetail.jsx', import.meta.url), 'utf8')
+  assert.match(source, /id="course-access" tabIndex=\{-1\} aria-labelledby="course-access-title"/)
 })
