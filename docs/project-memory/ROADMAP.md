@@ -1,5 +1,65 @@
 # Roadmap
 
+## Актуальный маршрут A1.0 / F-фаза — 2026-12-21
+
+Этот раздел имеет приоритет над историческими «не начато» ниже. D6–D8 сохранены в `0ac92a9` и `5eaa04b`; F0 реализован, но не закоммичен. F1 был начат и прерван, не завершён и здесь не возобновляется. [Архитектурный baseline](../architecture/A0_AI_COURSES_2_ARCHITECTURE.md) утверждён для planning, не для автоматического implementation.
+
+### Сохранённые F-задачи
+
+| Этап | Реальное состояние / следующий gate |
+|---|---|
+| F0 | Отдельный review/checkpoint source и docs; production SMTP, trusted origin, shared limiter и delivery durability не проверены/не решены |
+| F1 | Прерванный Course 10 content/media/browser audit; восстановить evidence и завершить отдельно; исправить course-wide description по отдельному approval |
+| F2 | Отдельное решение по issuer/global/policy и изолированная проверка сертификатов; disabled сохраняется |
+| F3 | Финальная Git/integration/release версия только после review и явного разрешения |
+| F4 | Только отдельное owner authorization публикации Course 10 и проверки двух настоящих публичных курсов |
+| F5 → A4/A8 | Source-grounded explanations, learning guidance, formative feedback, RAG/LLM; запрет answer keys и подмены instructor review сохранён |
+| F6 | Production security, HTTPS/proxy/private storage, persistent DB, backups/restore, SMTP/rate limits, env и инфраструктура |
+| F7 | Deployment и публичный запуск; наличие production.py не подтверждает deployment |
+| Отдельно | Impeccable sidecar synchronization; не часть A1.0 |
+
+### A-roadmap и зависимости
+
+A0 выполнен read-only. A1.0 — документационный baseline и checkpoint preparation.
+A1.1 может выполняться **до** полной persistent runtime по отдельному разрешению.
+После A1.6: minimal A3 protocol + minimal A8 source/ACL contracts → A2 → остальная A3 → A5 → A4 → expanded A8 → A6/A7 → A9 → A10.
+Минимальные foundations — отдельные bounded contracts, не зависимость от всей A3/A8: [protocol](../architecture/LEARNING_PROTOCOL_V1.md). Цикла A2↔A3/A8 нет.
+
+| A1 подэтап | Gate до начала | Acceptance |
+|---|---|---|
+| A1.0 baseline | Проверенный Git/F0/protected inventory | Docs + exact checkpoint, no source/data/API changes; review владельца |
+| A1.1 adapter/feasibility | Явное разрешение synthetic live calls, model/account/terms и budget | Реальная выбранная моделью цепочка tools с correlation/results, разные цели, bounded errors/cost; mock недостаточен |
+| A1.2 registry/loop | Acceptance A1.1, согласованный scope/schema и зависимости | Strict arguments, server capabilities, bounded loop, denied tools/ACL/cancel тесты; no official mutations |
+| A1.3 runs/events | Schema/retention/migration approval | Owned/idempotent runs, ordered safe events, isolated migration и cross-account tests |
+| A1.4 worker/recovery | A1.3, утверждённый DB pilot | Один worker, short claims/lease fencing, restart/cancel/unknown outcome tests, no network in transactions |
+| A1.5 Activity UI | Стабильные authorized polling/events A1.3–4 | Реальные safe events, RU/KK/EN/themes/reduced motion, no secret/CoT, no stale sessions |
+| A1.6 integrated agent | Предыдущие gates + разрешённый data-processing scope | Real model/tool/worker/UI acceptance, budgets/recovery/security, legacy Guide/LMS без регрессий |
+
+| Этап | Область и приёмка |
+|---|---|
+| A2 | Student Course Architect: versioned personal plan, не official course; валидированные units/source references |
+| A3 | Deterministic Learning Engine: typed renderer, sessions/formative attempts, reproducible grading; отдельно от official progress |
+| A4 | AI Tutor / bounded adaptation; grounded permission-safe feedback, F5 требования сохранены |
+| A5 | Basic interactive learning: explanation/example/check/feedback через approved templates |
+| A6 | Practical software mode: версия ПО/источники, осторожный feedback; vision только после отдельного approval |
+| A7 | Instructor Course Architect: reviewed drafts, explicit apply через existing Studio; no autopublish |
+| A8 | Expanded RAG/knowledge management: provenance/ACL/versioning; semantic только после evaluation |
+| A9 | Event-triggered scenarios: idempotent scoped triggers и limits, не самовольные mutations |
+| A10 | Integrated QA/release readiness: browser/security/cost/recovery и F release gates |
+
+Никакая строка roadmap не разрешает migrations, зависимости, paid calls, реальные uploads,
+публикацию, certificate issuance или deployment. [A1.1 proposal](../architecture/A1_1_FEASIBILITY_PLAN.md), [checkpoint](../architecture/A1_0_CHECKPOINT_PLAN.md).
+
+## Исторические планы и результаты (сохранены)
+
+
+## F0 — targeted UX, завершено для owner review (2026-12-10)
+
+- F0.1: существующий catalog search сохранён и проверен на одном/нескольких synthetic публичных курсах, RU/KK/EN, empty/reset/keyboard/mobile. Изменение/скрытие фильтра сложности **отменено**: название, metadata и logic остаются прежними.
+- F0.2: Forgot/Reset реализован и проверен только с изолированным locmem mailer. Live SMTP **NOT VERIFIED / BLOCKED**; до публичного использования нужны trusted frontend origin, sender/SMTP/TLS, подтверждение доставки, общий production rate limit и решение по best-effort process-local queue. Сертификаты/production settings не менялись.
+- F0.3: locked lessons → guest safe login/return, authenticated access panel, pending status, enrolled lesson. F0.4: frontend655/Django91PASS; real isolated Firefox300layouts + documented interactions/focus/Back/reduced-motion PASS. Отчёт `docs/ux/F0_VICE_RECTOR_FEEDBACK.md`.
+- Следующий шаг — review владельца, **не автоматический F1**. Требование второго публичного курса сохраняется: **F1** — отдельный Course10 content/readiness audit; **F4** — только явно разрешённая публикация и проверка каталога с двумя настоящими курсами. Course10 пока неопубликован; placeholder/duplicate курс не создаётся. Полный F1–F7 план ниже сохранён.
+
 ## D7.2b — выполнено, ожидается review (2026-12-02)
 
 Scoped course/curriculum/section/file UX завершён без изменения API/guards. Frontend564PASS, focused151PASS; настоящий изолированный Firefox:144 editor layouts и13 final interaction checksPASS. Shared-footer390RU/root200 overflow остаётся отдельно; original before evidence утрачен вместе с /tmp, after и помеченная реконструкция сохранены. См. docs/instructor-studio/d7-2b-course-curriculum-ux.md. D7.3 quiz/assignment authoring/review, D7.4 publication и D7.5 integrated acceptance требуют отдельных задач; не начаты.

@@ -300,3 +300,12 @@ D8.4 сохраняет ASCII glyph grid через Canvas row batching лишь
 ## 2026-12-09 — compact summary отделяет вторичную позицию вопроса
 
 Увеличенный текст требует реальной точки переноса между primary summary label и secondary position: inline margin не заменяет её и может соединить соседние text fragments в длинное слово. В quiz navigation secondary span теперь block с4px block gap и anywhere wrapping; native details, локализации, scoring и desktop hidden-summary сохранены. Structural/SSR regression дополняется actualFirefox320/root200 measurements321→308px и324-state rerun; отсутствие ошибок в synthetic fixture само по себе не является полной browser/AT приёмкой. См. docs/design/D8_5_FINAL_REGRESSION.md.
+
+
+## 2026-12-21 — A0 принят, A1.0 фиксирует архитектуру без реализации
+
+Сохраняем Django/DRF + React/Vite LMS и official services. Shared lightweight Python Agent Core обслуживает AI Course Architect и Tutor; текущий AI Guide контракт остаётся совместимым. Personal paths и formative Learning Engine не подменяют official courses/progress/quiz/review/certificates. Validated schemas + predefined React blocks, single DB-backed worker/polling, SQLite isolated pilot; PostgreSQL оценивается до concurrent production workers. Lexical permission-aware retrieval сначала, semantic после evaluation; Tavily лишь initial candidate, vision capability отдельно позже. Нет RL, unrestricted execution, automatic video generation, autopublish или новых microservices.
+
+A1.1 допускает отдельно разрешённый маленький real tool-calling proof на synthetic public data **до** durable runtime. Mock не является доказательством model-selected calls. Live/paid calls, зависимости, внешняя обработка реальных данных, schema/migrations и production changes требуют своих approvals. A1.0 их не разрешает. Архитектурные детали с пометкой «предложение» не становятся реализованными/утверждёнными API. [Baseline](../architecture/A0_AI_COURSES_2_ARCHITECTURE.md), [A1.1 gates](../architecture/A1_1_FEASIBILITY_PLAN.md).
+
+F0 uncommitted, production SMTP не проверен; F1 прерван и не возобновляется здесь. F2/F3/F4/F6/F7 сохранены; требования F5 отображаются в A4/A8. Historical reports не переписываются; актуальные source findings имеют приоритет над старым отрицанием AI provider/production settings. Impeccable sidecar sync — отдельная задача.

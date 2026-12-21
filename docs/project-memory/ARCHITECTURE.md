@@ -1,6 +1,6 @@
 # Architecture
 
-**Verified:** 2026-11-09 from source inspection and project audits. Production deployment topology and current database state are not established by this document.
+**Актуализация:** 2026-12-21 / A1.0, source inspection. Production deployment не установлен этой страницей. Утверждённая будущая архитектура: [A0 baseline](../architecture/A0_AI_COURSES_2_ARCHITECTURE.md); компоненты AI Courses 2.0 пока не реализованы.
 
 ## System shape
 
@@ -16,8 +16,9 @@ Browser (React 19 / Vite)
             ├─ certificates — policies, eligibility, issuance, PDF and verification
             ├─ reviews — course ratings and moderation data
             ├─ studio — instructor/admin authoring and review workflows
-            └─ users — custom user, roles, registration and JWT endpoints
-                 └─ SQLite configured for local development
+            ├─ users — custom user, roles, registration, JWT and F0 password recovery
+            └─ AI Guide — current Groq lesson explanation (inside courses, not Agent Core)
+       SQLite — domain data configured for local development
 ```
 
 ## Backend
@@ -28,7 +29,7 @@ Browser (React 19 / Vite)
 - `progress` owns enrollment requests/enrollments, lesson completion and assignment drafts/review. `quizzes.services.submit_attempt` is the server grading boundary. `certificates.services` computes eligibility and issues/revokes certificates.
 - `studio` exposes authoring and review APIs. Author access is scoped to owned courses; administrator operations use existing staff/admin authorization. DOCX import has preview and confirmation steps.
 - `users` supplies a custom user model with application roles, alongside Django staff/superuser flags. Do not assume those flags and the application role are interchangeable.
-- Local settings configure SQLite at the project database path. No production deployment topology, CI release flow, task queue, or separate production settings module was confirmed in the audits.
+- Local settings configure SQLite at the project database path. `config/production.py` существует: env-configured persistent SQLite, разделённые public/private media roots, HTTPS/secure cookies, SMTP configuration и certificates disabled. Это не доказательство успешного deployment. F0 reset delivery использует bounded process-local executor, не durable task queue. Реальные topology/CI/proxy/SMTP требуют F6/F7 проверки.
 
 ## Browser application
 
@@ -36,7 +37,7 @@ Browser (React 19 / Vite)
 - `main.jsx` installs router, i18n, theme, global styling and Motion reduced-motion policy. `App.jsx` routes public catalog/course pages, auth, certificates, profile, lessons, instructor preview and Instructor Studio.
 - `frontend/src/api.js` handles API requests and JWT access/refresh. `frontend/src/utils/authSession.js` tracks session changes, including cross-tab changes. The API implementation is designed to reject stale-session responses and use one shared refresh request.
 - Course and lesson views call Django APIs. `MediaLessonReading.jsx` composes structured lesson sections and places media at configured anchors; unplaced media falls back to the existing attachment/gallery behavior.
-- Public UI styling is spread across global CSS, design tokens, Amethyst/Cinematic styles and component/page styles. Translation resources are under `frontend/src/i18n/locales/`.
+- Текущая утверждённая система — Obsidian / Frost / Aqua Liquid Glass (`DESIGN.md`, `v2-tokens.css`); исторические Amethyst/Cinematic CSS могут сохраняться в каскаде. Public UI styling includes global, token and component/page layers. Translation resources are under `frontend/src/i18n/locales/`.
 
 ## Protected media and browser playback
 
@@ -51,6 +52,10 @@ Browser (React 19 / Vite)
 - `run.sh` is a local development launcher for Django and Vite, not a production deployment definition.
 - Backend tests use `python manage.py test`; frontend tests use Node's test runner over `frontend/tests/*.test.mjs`; lint/build scripts are in `frontend/package.json`.
 - See [TESTING_QA.md](TESTING_QA.md) for bounded commands and known limitations.
+
+## Будущая AI Courses 2.0
+
+Одобрен modular monolith, shared custom Python Core, Course Architect и Tutor, deterministic Learning Engine, personal paths отдельно от official LMS, один DB-backed worker + polling, SQLite pilot и PostgreSQL evaluation до concurrency. ACL-aware lexical retrieval сначала; semantic/vision/search providers позже через approval. См. [Core](../architecture/AGENT_CORE.md), [protocol](../architecture/LEARNING_PROTOCOL_V1.md), [threat model](../architecture/AI_THREAT_MODEL.md). Миграций, worker и agent tools в A1.0 не создано.
 
 ## Evidence limits
 

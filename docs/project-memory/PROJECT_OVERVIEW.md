@@ -1,15 +1,15 @@
 # AI Courses — Project Overview
 
-**Knowledge-base verification date:** 2026-11-09
-**Evidence basis:** repository source and the dated audits linked below. The database figures refer to the read-only snapshot recorded in the course audit, not a fresh query.
+**Knowledge-base актуализация:** 2026-12-21 / A1.0
+**Основание:** source и dated audits; новые Course 8/10 publication и policy flags проверены read-only в A1.0. Старые lesson inventories остаются датированными свидетельствами.
 
 AI Courses is an existing educational platform for publishing courses, teaching lessons, tracking learning, and managing course delivery. Students browse published courses, request or begin enrollment according to course policy, study protected lessons and media, complete optional quizzes or assignments, and view progress or certificates when configured. Authors manage their own courses through Instructor Studio; administrators handle privileged publication, enrollment, role and certificate workflows.
 
 The platform combines a Django REST Framework backend with a React/Vite browser application. SQLite is the configured local database. The application supports JWT sessions, role- and ownership-based authorization, enrollment approval, protected instructional content, lesson completion, quizzes, teacher-reviewed submissions, course reviews, certificates, RU/KK/EN localization, light/dark themes, and responsive interfaces. See [ARCHITECTURE.md](ARCHITECTURE.md) and [FEATURE_FILE_MAP.md](FEATURE_FILE_MAP.md) for implementation locations.
 
-Course content is stored in Django records and, for authored/imported courses, has source documents or JSON/importer files. Course 10, `ai-media-content`, is the Russian-language media-production curriculum. The 2026-11-09 course audit recorded five modules and 15 lessons, with Course 10 unpublished. Keep it unpublished unless explicitly authorized. Lesson 115 media remains unfinished, and Module 6 scope has not been author-approved. See [COURSE_CONTENT_MAP.md](COURSE_CONTENT_MAP.md) and [ROADMAP.md](ROADMAP.md).
+Course content хранится в Django records и canonical JSON/importers. Course 10 (`ai-media-content`) содержит 6 модулей и 16 уроков по предыдущему content audit; Lesson 115 и Module 6 уже интегрированы. Это не свежий полный F1 inventory. A1.0 read-only подтверждает: Course 8 published, Course 10 unpublished, его certificate policy и issuer approval выключены. Содержание/ученические записи не изменялись. F1 прерван; описание Course 10 всё ещё требует отдельной owner-approved коррекции.
 
-The platform itself is not verified to call a generative-AI inference provider. AI tools and methods described in lessons are educational subject matter. Silero TTS was used in a local course-media production workflow; that is not a learner-facing model integration. See [AI_INTEGRATIONS.md](AI_INTEGRATIONS.md).
+В runtime существует Groq AI Guide, не полноценный agent/RAG. `config/production.py` реализован в source, но deployment и production SMTP не считаются проверенными. D6–D8 checkpoint — `0ac92a9` + `5eaa04b`; F0 uncommitted. Актуальная документация: [AI integrations](AI_INTEGRATIONS.md), [A0 architecture](../architecture/A0_AI_COURSES_2_ARCHITECTURE.md), [roadmap](ROADMAP.md).
 
 ## Operating principles
 
@@ -32,4 +32,4 @@ The platform itself is not verified to call a generative-AI inference provider. 
 
 There is no repository-root README in this checkout. `frontend/README.md` is the default Vite template; `quizzes/README.md` documents the quiz workflow. The `docs/` tree contains dated course plans, implementation reports, asset manifests, design-phase notes and audit reports. Several are historical snapshots and can conflict with later completion reports or current manifests. Prefer the current state page and dated completion records, then inspect the live source/manifest before relying on an old plan. Do not delete or rewrite historical records as part of routine development.
 
-Known reconciliation points: root `AGENTS.md` still names the Neo-Academic look, while later approved frontend phases use the Amethyst Motion/Cinematic identity; the quizzes README says its migration is pending, while the 2026-11-09 course audit found quiz records; the Module 3 asset manifest still says planning-only despite attached images; Course 8 Lesson 92 database content differs from the base JSON; and older Module 4/5 documents describe earlier stages. These are dated/documentation conflicts, not authorization to change app state. Recheck runtime migration state and content sources before acting.
+Known reconciliation points: root AGENTS ещё называет Amethyst Motion/Cinematic, но DESIGN/PRODUCT и текущий approved UI используют Obsidian / Frost / Aqua. Исторические audits о Lesson 115/Module 6/AI provider не являются текущим состоянием; они сохраняются без переписывания evidence. Старые Course 8 canonical differences и Module 3 manifest notes требуют отдельной проверки владельцев, а не автоматической правки данных.

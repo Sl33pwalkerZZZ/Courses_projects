@@ -1,12 +1,20 @@
 # AI Integrations
 
-**Verified:** 2026-11-09 source scan described in the technical audit. This document separates platform runtime integrations from AI technologies taught in course materials.
+**Актуализация:** 2026-12-21 / A1.0. Старый вывод аудита 2026-11-09 об отсутствии runtime provider был верен для того bounded scan, но больше не описывает текущий код. Исторический аудит не изменялся.
 
-## Platform runtime
+## Существующий runtime AI Guide
 
-**No generative-AI inference provider was found in the bounded application scan** of `config/`, Django apps and `frontend/src/`. The audit found no OpenAI, Gemini, Anthropic/Claude, Groq, LangChain/LangGraph, embeddings, vector database, RAG service, agent orchestration or local LLM client in the learner request path. This is a scoped repository finding, not a claim that no uninspected external system exists.
+- `courses/ai_guide.py`: stateless standard-library HTTP клиент Groq; default model `openai/gpt-oss-20b`, env configuration. Секреты не читаются для документации и не включаются в неё.
+- `courses/ai_guide_views.py` и `courses/urls.py`: `/api/ai-guide/`, authenticated current lesson access, safe errors, private/no-store и throttle 12/min.
+- Контекст — allowlisted title/text текущего разрешённого урока, максимум 16000 символов; max completion 1200 tokens, HTTP timeout 25 s и bounded response. Не включает assessments, submissions, files или remote URLs.
+- `frontend/src/components/learning/AIGuide.jsx`, `frontend/src/utils/aiGuide.js`: локальная история, cancellation/focus/session isolation. Сервер не получает полноценную chat history. Контракт `{answer}` сохраняется.
+- Это **не** model-selected tool loop, не RAG и не полноценный Tutor. Наличие исходника/исторического live smoke не доказывает availability текущего аккаунта. В A0/A1.0 model API calls не выполнялись.
 
-The app uses ordinary Django REST APIs, JWT and deterministic server-side validation/grading for platform features. Do not describe course material about prompts, n8n, local LLMs or generative media as an AI integration in the product.
+## Утверждено к планированию, ещё не реализовано
+
+Два агента на общей lightweight Python основе, deterministic Learning Engine, permission-aware lexical retrieval, typed React blocks. AI Guide — compatibility entry будущего Tutor. Полный baseline: [A0](../architecture/A0_AI_COURSES_2_ARCHITECTURE.md). [A1.1](../architecture/A1_1_FEASIBILITY_PLAN.md) проверяет реальный tool protocol на synthetic public dataset по отдельному разрешению, до durable worker.
+
+Tavily — candidate, не подключённый сервис. Vision adapter — будущая отдельная capability; текущий text-only model не видит screenshots. Семантический поиск только после evaluation. Live/paid calls, dependencies, внешняя обработка реальных текстов, provider retention и account limits требуют отдельного approval. Ни LangGraph/Celery/vector DB, ни новый Agent Core в A1.0 не устанавливались.
 
 ## Course-production TTS
 
@@ -24,6 +32,6 @@ Course titles and import data cover language models, prompt engineering, researc
 
 - No complete audit of every local model cache, untracked generation script, external integration or production environment was performed.
 - No inference provider credentials or secrets were read. Do not inspect or disclose them for routine documentation updates.
-- Future AI integrations require an explicit architecture, data-handling, security and licensing review, with provider/model configuration documented separately from lessons that teach those tools.
+- Будущая реализация следует A0 baseline и отдельным approval gates; data-handling/security/licensing проверяются до подключения провайдера или реальных материалов.
 
 Evidence: [technical inventory, AI section](../project-audit/01-technical-inventory.md#e-ai-and-intelligent-feature-inventory), [media audit, audio/TTS and licensing](../project-audit/03-media-and-production-audit.md#c-audio-tts-and-subtitle-production).

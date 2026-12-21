@@ -1,5 +1,26 @@
 # Current Project State
 
+## A1.0 — архитектурный baseline и checkpoint preparation (2026-12-21)
+
+- A0 read-only audit принят владельцем. A1.0 документирует утверждённые modular monolith, shared Python Core для Architect/Tutor, personal paths, deterministic Learning Engine, typed React protocol, single DB worker/polling и ACL-aware lexical retrieval. Agent Core/tools/worker/migrations **не реализованы**.
+- Старт подтверждён: `design/d6-learning-profile`, HEAD `5eaa04bafcbb2bf6aa32b84eb3310f9a0838a65b`, 16 modified tracked, 91 grouped untracked entries, пустой индекс. Это matches A0; F0 source unchanged. D6–D8 commits `0ac92a9` / `5eaa04b` уже существуют.
+- F0 ещё uncommitted. F1 **прерван**, полного final report нет; прежние `/tmp/ai-f0-20261210-qtsy4z1t/` и `/tmp/ai-f1-20261210-n19de94_/` при recovery отсутствовали. Наличие прежних test results не выдаётся за новый запуск. F1/F2/deployment/SMTP не завершены этим этапом.
+- Подтверждён existing Groq AI Guide и `config/production.py`; старое отрицание runtime/provider/production module исправлено в living memory, исторические аудиты сохранены. Production source не доказывает реально развернутый сервис.
+- [Baseline](../architecture/A0_AI_COURSES_2_ARCHITECTURE.md), [Core](../architecture/AGENT_CORE.md), [protocol](../architecture/LEARNING_PROTOCOL_V1.md), [threat model](../architecture/AI_THREAT_MODEL.md), [checkpoint](../architecture/A1_0_CHECKPOINT_PLAN.md), [A1.1 proposal](../architecture/A1_1_FEASIBILITY_PLAN.md).
+- Source checkpoint F0: 21 файл (13 modified +8 new); F0 report отдельно; safe synthetic evidence optional. CURRENT_STATE/ROADMAP содержат и прежний F0, и новый A1.0: отнесены к architecture docs commit без потери F0 текста. Независимый native `security_reviewer` подтвердил scope; его review не является новым E2E.
+- SQLite integrity ok / FK0; Course8 published, Course10 unpublished, Course10 policy enabled/issuer_approved false (read-only). Ни staging/commit/push/branch switch, ни model calls/install/deployment не выполнялись. Protected source/settings/DB/media сохранены; финальная сверка — в checkpoint report.
+- Следующий шаг: owner review документации и отдельных F0/docs checkpoint proposals; затем отдельное approval A1.1 synthetic live proof с bounded budget. F-фаза и Impeccable sidecar sync остаются отдельными задачами.
+
+
+## F0 — точечные UX-исправления, ожидается owner review (2026-12-10)
+
+- Продолжена `design/d6-learning-profile`, HEAD `5eaa04b`; локальные checkpoint `0ac92a9` (73 source/test) и `5eaa04b` (20 docs) сохранены. В начале индекс пуст, только local settings tracked +82 untracked entries. Нет staging/commit/push/merge или переключения ветки.
+- F0.1: существующий поиск подтверждён с одним/несколькими synthetic public courses; CatalogFilters, difficulty labels/metadata/logic и catalog implementation не менялись. F0.3: guest locked row → safe course-return login; authenticated/pending → focusable existing access panel; enrolled → прежний lesson link. Backend access остаётся окончательным.
+- F0.2: локализованные Forgot/Reset, анонимные API без JWT/refresh/retry, bounded async delivery без account lookup/SMTP wait в HTTP request, Django token TTL≤1h, validators/CAS, HMAC cache rate limits, private/no-store, trusted explicit origin, fragment removal, duplicate/session/unmount safeguards. Найденные Firefox focus defects исправлены и проверены. Очередь best-effort/process-local; production требует общего limiter и решения по delivery durability. Уже выданные JWT не отзываются новой recovery-функцией.
+- Real isolated Django8290/Vite5290 + установленный Firefox:26 critical assertions,6 multiple-search,300 layout states,2safe-return/Back,4reduced-motion assertions PASS. RU/KK/EN, обе темы,1440/1024/768/390/320,root100/200; это не новый native-zoom/AT audit. UI recovery/login/application/lesson; admin approval и дополнительные access probes — real API. Только synthetic DB/storage/accounts, locmem email. Итоговые browser traces без pageJSerrors/внешних origins.
+- Focused143/full655 frontend PASS, isolated Django91PASS; lint0warnings, buildPASS с прежним >500kB warning (main510.36kB), check0issues, whitespacePASS. Независимые native frontend/security read-only reviews выполнены; первоначальный SMTP timing blocker устранён. Production SMTP **NOT VERIFIED / BLOCKED**: working settings не менялись, live email не отправлялся; console/file/custom backends fail closed.
+- Полный отчёт: `docs/ux/F0_VICE_RECTOR_FEEDBACK.md`, безопасные synthetic evidence: `docs/ux/evidence/f0/`. Рабочая SQLite/settings совпадают по SHA-256; integrity/FK PASS,Course8published/Course10unpublished. Исходные11700 файлов и прежние untracked материалы сохранены. F1–F7 не начаты; второй публичный курс — отдельные F1/F4. Impeccable drift/sidecar-sync остаётся отдельной задачей, без doctor/repair.
+
 ## D8.5 — итоговая интеграционная QA, owner review pending (2026-12-09)
 
 - Ветка design/d6-learning-profile, HEAD ab28f5f; D6–D8 WIP сохранены, без staging/commit/push. Только одна новая UI правка: компактная quiz position label на отдельной wrapping строке. Actual320/EN/light/root200 overflow321→308/client308; один structural/SSR regression. Независимый frontend reviewer одобрил scope.
