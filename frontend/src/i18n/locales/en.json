@@ -1,4 +1,57 @@
 {
+  "agentActivity": {
+    "loading": "Loading runs…",
+    "title": "Agent activity",
+    "description": "Pilot: find available courses and explain permitted materials. The agent does not change courses, grades or progress. Do not enter personal or confidential data.",
+    "profile": "Assistant",
+    "tutor": "AI Tutor",
+    "architect": "Learning Architect",
+    "goal": "What would you like to learn?",
+    "start": "Start",
+    "sending": "Sending…",
+    "history": "Recent runs",
+    "empty": "No runs yet.",
+    "timeline": "Execution timeline",
+    "choose": "Create a run or open a previous one.",
+    "answer": "Answer",
+    "cancel": "Cancel",
+    "retry": "Retry loading",
+    "error": "Could not load or save the run. Your text is preserved. Retry loading.",
+    "unavailable": "The agent pilot is not available on this server yet.",
+    "authError": "Access denied. Check your sign-in.",
+    "failed": "Execution stopped. Error code:",
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "succeeded": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "events": {
+      "run": {
+        "queued": "Run queued",
+        "started": "Execution started",
+        "completed": "Answer ready",
+        "failed": "Execution stopped",
+        "cancel_requested": "Cancellation requested",
+        "cancelled": "Run cancelled"
+      },
+      "model": {
+        "requested": "Waiting for model",
+        "completed": "Model response received"
+      },
+      "tool": {
+        "started": "Checking permitted source",
+        "completed": "Data received"
+      }
+    },
+    "tools": {
+      "search_published_courses": "Search published courses",
+      "read_authorized_lesson_excerpt": "Read permitted lesson",
+      "get_my_learning_context": "Your available courses",
+      "unknown": "Unknown tool"
+    }
+  },
   "studioFeedback": {
     "saved": "Changes saved.",
     "notSaved": "Changes were not saved. Check the error message."

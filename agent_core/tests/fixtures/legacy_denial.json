@@ -1,0 +1,9 @@
+{
+  "scenario": "catalog",
+  "started_at": "2026-12-21T06:47:14.392141+00:00",
+  "status": "failed",
+  "model": "openai/gpt-oss-20b",
+  "synthetic_only": true,
+  "error_code": "provider_denied",
+  "finished_at": "2026-12-21T06:47:15.542521+00:00"
+}

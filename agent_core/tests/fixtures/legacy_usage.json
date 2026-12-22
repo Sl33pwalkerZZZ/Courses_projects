@@ -1,0 +1,18 @@
+{
+  "output": 0,
+  "tools": 0,
+  "requests": 1,
+  "input": 0,
+  "cost": 0,
+  "policy_version": 2,
+  "pending": true,
+  "reservations": [
+    {
+      "input_bound": 131072,
+      "output_bound": 600,
+      "cost_bound_nanodollars": 22498240,
+      "status": "reserved",
+      "verified_at": "2026-12-21T06:47:15.118552+00:00"
+    }
+  ]
+}

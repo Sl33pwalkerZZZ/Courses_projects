@@ -150,6 +150,7 @@ export function ProfileDashboard({ accountState, enrollments, retryAccount, retr
     <section className="profile-page" aria-labelledby="profile-title">
       <header className="profile-heading">
         <h1 id="profile-title">{t('header.profile')}</h1>
+        <Link to="/agents">{t('agentActivity.title')}</Link>
         {account && (
           <div className="profile-account">
             <span className="profile-avatar"><UserRound size={24} aria-hidden="true" /></span>

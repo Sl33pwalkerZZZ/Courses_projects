@@ -17,6 +17,7 @@ const Register = lazy(() => import('./pages/Register'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const Profile = lazy(() => import('./pages/Profile'))
+const AgentActivity = lazy(() => import('./pages/AgentActivity'))
 const CertificateVerification = lazy(() => import('./pages/CertificateVerification'))
 const InstructorPreview = lazy(() => import('./pages/InstructorPreview'))
 const StudioAccessGuard = lazy(() => import('./pages/instructor/InstructorStudio').then(module => ({ default: module.StudioAccessGuard })))
@@ -72,6 +73,7 @@ export default function App() {
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/certificates/verify/:verificationId" element={<CertificateVerification key={pathname} />} />
               <Route path="/profile" element={authed ? <Profile key={session.generation} /> : <Navigate to="/login" replace />} />
+              <Route path="/agents" element={authed ? <AgentActivity key={session.generation} /> : <Navigate to="/login" replace />} />
               <Route path="/courses/:slug" element={<CourseDetail key={session.generation} />} />
               <Route path="/instructor" element={<InstructorStudio key={session.generation} />}>
                 <Route index element={<Dashboard />} />
