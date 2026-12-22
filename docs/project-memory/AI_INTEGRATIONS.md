@@ -1,5 +1,14 @@
 # AI Integrations
 
+## 2026-12-22 — A1 live/shared runtime
+
+Groq20b real tool-calling и actual persistent worker на synthetic LMS verified.
+9attempts total,5tools, first403 actual UNKNOWN/fullreserve retained; conservative
+USD0.02308929. Никаких следующих live calls при exhausted9request cap.
+No provider/model switch/new SDK/billing activation. Default live disabled; external data
+approval требуется отдельно, real student payloads не использовались. [Evidence](../architecture/A1_PROVIDER_FEASIBILITY.md).
+
+
 **Актуализация:** 2026-12-21 / A1.0. Старый вывод аудита 2026-11-09 об отсутствии runtime provider был верен для того bounded scan, но больше не описывает текущий код. Исторический аудит не изменялся.
 
 ## Существующий runtime AI Guide
@@ -35,3 +44,7 @@ Course titles and import data cover language models, prompt engineering, researc
 - Будущая реализация следует A0 baseline и отдельным approval gates; data-handling/security/licensing проверяются до подключения провайдера или реальных материалов.
 
 Evidence: [technical inventory, AI section](../project-audit/01-technical-inventory.md#e-ai-and-intelligent-feature-inventory), [media audit, audio/TTS and licensing](../project-audit/03-media-and-production-audit.md#c-audio-tts-and-subtitle-production).
+
+## A1.1 update — 2026-12-21
+
+Новый provider adapter и synthetic tool-loop проверяются offline; live inference0. Budget input gate fail-closed, tool/chat framing upper bound не подтверждён. Это не внедрённые agents/RAG/Tutor. Existing Groq Guide остаётся прежним; actual account/model availability этой задачей не проверена. [Evidence/limitations](../architecture/A1_PROVIDER_FEASIBILITY.md).

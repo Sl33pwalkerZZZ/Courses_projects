@@ -1,5 +1,32 @@
 # Architectural and Project Decisions
 
+## 2026-12-22 — source release, mutable evidence и MOCK
+
+Source checkpoint содержит минимальные synthetic legacy fixtures и repo-native
+MOCK launcher; operational ledger/lock, raw traces и QA environments не публикуются.
+Отсутствующий ledger в clone не даёт нового live allowance:9/9 уже исчерпаны.
+Обычный run.sh не выполняет миграции/worker; безопасная демонстрация использует
+только проверенный внешний root, отдельный secret, real worker с injected mock.
+Remote master имеет собственный merge commit: сохранять обе истории будущим reviewed
+PR/merge, не переписывать master. npm audit требует отдельного triage до production.
+
+
+## 2026-12-22 — A1 isolation, uncertainty and worker decisions
+
+- Protected working settings не редактируются: explicit external-root app/URL overlay,
+  reusable QA settings с locmem email/cache и live OFF; no production activation.
+- Unknown HTTP403 usage нельзя refund/обнулить: legacy owner recovery exact pinned
+  historical bytes, full ceiling debit, no arbitrary JSON attestation. Новые ошибки
+  остаются pending с direct request-bound receipt. Cumulative request limit9 исчерпан.
+- SQLite pilot single flock worker, short write transactions/CAS90sec lease/60sec run;
+  stale/uncertain running fails, не auto-retry. Нельзя обещать exactly-once external billing.
+- Два профиля делят bounded core; only3 registered read tools, existing lesson ACL,
+  current actor own enrollment context, no grading/mutations/quiz answer exports.
+- Owner-only raw goals/results, event name/count/usage-only caps; ручная retention policy
+  до production. Нет скрытого reasoning, unlimited history или fabricated tool timeline.
+- Activity session-keyed, independent errors, incremental bounded polling. A2 только proposal.
+
+
 ## 2026-12-02 — D7.2b: operational editor hierarchy без изменения контрактов
 
 - UI уточняется scoped classes поверх существующих CourseWorkspace/metadata/lesson draft hooks; плотный текст/формы остаются на opaque surfaces, navigation/context сохраняют approved glass hierarchy. Selected lesson следует editing state, не новому routing/state model.
@@ -309,3 +336,7 @@ D8.4 сохраняет ASCII glyph grid через Canvas row batching лишь
 A1.1 допускает отдельно разрешённый маленький real tool-calling proof на synthetic public data **до** durable runtime. Mock не является доказательством model-selected calls. Live/paid calls, зависимости, внешняя обработка реальных данных, schema/migrations и production changes требуют своих approvals. A1.0 их не разрешает. Архитектурные детали с пометкой «предложение» не становятся реализованными/утверждёнными API. [Baseline](../architecture/A0_AI_COURSES_2_ARCHITECTURE.md), [A1.1 gates](../architecture/A1_1_FEASIBILITY_PLAN.md).
 
 F0 uncommitted, production SMTP не проверен; F1 прерван и не возобновляется здесь. F2/F3/F4/F6/F7 сохранены; требования F5 отображаются в A4/A8. Historical reports не переписываются; актуальные source findings имеют приоритет над старым отрицанием AI provider/production settings. Impeccable sidecar sync — отдельная задача.
+
+## 2026-12-21 — A1 live gate требует pre-dispatch bound, не post-hoc usage
+
+Owner A1 FULL разрешил three checkpoint commits и synthetic inference в cumulative USD0.05/9 requests/12 tools/12000 input/4000 output. Checkpoint completed `6cff50d`/`f6bc56d`/`01579c0`; A1 implementation остаётся uncommitted. Byte payload+2048 framing не доказан как upper bound; после независимого security review эвристика удалена. Default использует documented model context ceiling131072 и блокирует dispatch против input allowance12000. Live usage0, не объявлять agenticity по mocks. Перед live дополнительно нужны hard total deadline и enforced caller ledger lock. A1.2–A1.6 gated, не начаты; F1/SMTP и official course/certificate boundaries без изменений. [Ledger](../architecture/A1_EXECUTION_STATUS.md).

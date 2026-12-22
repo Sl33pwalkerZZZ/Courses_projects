@@ -1,5 +1,7 @@
 # A1.1 — предложение минимального provider feasibility proof
 
+> Актуализация2026-12-22: исторические USD0.05/input12000 ниже заменены явным owner authorization USD1 cumulative,9requests/12tools/4000output, без input quota и без auto retries. Полный контекст резервируется до отправки. A1.1 и worker live PASS; current accounting/лимиты: [provider report](A1_PROVIDER_FEASIBILITY.md). Исходный approved plan сохранён как история.
+
 2026-12-21. **Не выполнено; отдельное разрешение обязательно.**
 Цель: проверить реальный Groq `openai/gpt-oss-20b` local tool protocol до построения
 полного DB worker. [Core](AGENT_CORE.md) не является prerequisite целиком.

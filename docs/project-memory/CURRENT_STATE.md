@@ -1,5 +1,58 @@
 # Current Project State
 
+## 2026-12-22 — A1 source checkpoint и clone reproducibility
+
+Owner разрешил commits/push текущей ветки; A1 source/fixtures и воспроизводимый
+MOCK launcher подготовлены отдельно от mutable ledger/traces/media/settings.
+Свежий чистый snapshot: frontend666PASS, backend295run/294PASS/1SKIP, launcher4PASS,
+focused78PASS, lint/build/check/migration consistencyPASS. Реальный HTTP MOCK:
+JWT/Viteproxy/worker/Tutor13events/otherowner404; без новых live, без нового browser
+acceptance. SQLite/settings/ledger hashes unchanged; Course10draft/сертификатыOFF.
+`npm audit`6findings incl1critical: production blocker, не исправлены автообновлением.
+Старое временное owner-demo окружение недоступно после перерыва; новый launcher
+проверен из clone snapshot с отдельными SQLite/media, не выдан за прежний live proof.
+Точный scope/команды/исключения/branch review: [checkpoint](../architecture/A1_CHECKPOINT_RELEASE.md).
+Следующее — owner решение о PR/master и отдельные F/A gates, не автоматический A2/deploy.
+
+
+## A1 recovery/continuation completed — 2026-12-22
+
+**A1.1–A1.6 PASS для isolated read-only single-worker pilot**, не production rollout.
+Ветка `design/d6-learning-profile`, HEAD `01579c0`; checkpoint commits не повторялись,
+дополнительных commits/staging/push нет. Реализованы закрытые LMS tools/2profiles,
+bounded loop, owner-only persistent runs/events API, additive migration, fenced worker
+и `/agents` Activity с RU/KK/EN/session-safe polling. Local settings/DB не активированы:
+explicit external-root QA settings overlay, live OFF по умолчанию.
+
+Live9/9attempts,5tools;8success+первый403 с UNKNOWN actual usage. Полный первый резерв
+USD0.02249824 сохранён; known successful2797input/321output/USD0.00059105;
+total conservative USD0.02308929/output921. Request headroom0 — больше live не выполнять.
+A1.1 catalog и goal live PASS; real UI queue→actual worker→permitted synthetic lesson
+→grounded answer/13events→reopen PASS. Никакие реальные student data не использованы.
+
+Fresh frontend666PASS; focused78PASS; backend291run/1skip/0fail плюс последние4runtime
+теста в отдельном64PASS AgentCore прогоне. Lint/build/check/migration consistency PASS.
+Actual Firefox143/BiDi60layout states PASS, pending/failure/retry/cancel/account isolation,
+320/200%/keyboard/reduced-motion PASS. Chromium/AT не проверялись. Native security and
+frontend read-only reviews проведены; найденные проблемы устранены. Подробно:
+[A1 QA](../architecture/A1_INTEGRATED_QA.md), [implementation](../architecture/A1_AGENT_CORE_IMPLEMENTATION.md),
+[operations](../architecture/A1_WORKER_OPERATIONS.md), [ledger](../architecture/A1_EXECUTION_STATUS.md).
+
+A2 не начинается; production/data-processing/retention/budget approval отдельно.
+F1 interrupted/SMTP unresolved/F2–F7, Course10 publication/certificates и sidecar sync сохранены.
+Рабочая SQLite/settings hashes unchanged; Course8 published,Course10 draft/policy off.
+
+## Исторические состояния (новый статус выше имеет приоритет)
+
+## A1 FULL — checkpoint PASS, A1.1 live gate BLOCKED (2026-12-21)
+
+- Ровно три owner-authorized local commits: `6cff50d` (A21 F0 source/tests), `f6bc56d` (B1 report), `01579c0` (C12 architecture/memory), 34 уникальных reviewed blobs. HEAD теперь `01579c0d0c7562886775df820ae5b4a4d6e9956c`, та же `design/d6-learning-profile`; no push/других commits.
+- Создан `agent_core` с provider-neutral contracts, bounded Groq HTTP adapter, тремя synthetic proof tools, budget reservation prototype и offline tests. Existing AI Guide/URLs/settings/frontend не изменены. Это partial A1.1, не готовый Agent Core.
+- Live gate BLOCKED: raw UTF-8 bytes+2048 не доказывает provider tool/chat framing bound; эвристика удалена. Единственная использованная документированная ceiling131072 превышает approved cumulative input12000, поэтому default budget останавливает запрос до transport. Live calls0/tools0/tokens0/costUSD0. Socket timeout не гарантирует hard total deadline; late final answer отклоняется, slow-drip containment и caller file lock остаются до live.
+- A1.2–A1.6 NOT STARTED: нет agent profiles/LMS tools/models/migrations/API/worker/UI/browser evidence. Mandatory live proof не заменён mocks. Durably resume: [A1 ledger](../architecture/A1_EXECUTION_STATUS.md), [provider findings](../architecture/A1_PROVIDER_FEASIBILITY.md).
+- Тесты выполнялись только в verified isolated settings/media и SQLite test memory, без real records. Финальные команды/counts и сохранность фиксируются в ledger; исторические F0 tests отдельно. F1 interrupted/SMTP unresolved; Course10 draft/certificate policy disabled; F2–F7 и sidecar sync сохранены.
+
+
 ## A1.0 — архитектурный baseline и checkpoint preparation (2026-12-21)
 
 - A0 read-only audit принят владельцем. A1.0 документирует утверждённые modular monolith, shared Python Core для Architect/Tutor, personal paths, deterministic Learning Engine, typed React protocol, single DB worker/polling и ACL-aware lexical retrieval. Agent Core/tools/worker/migrations **не реализованы**.

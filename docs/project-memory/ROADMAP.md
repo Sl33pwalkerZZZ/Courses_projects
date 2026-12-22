@@ -1,5 +1,78 @@
 # Roadmap
 
+## Единый продуктовый план — checkpoint 2026-12-22
+
+Этот раздел актуальнее исторических статусов ниже. План не разрешает публикацию,
+paid calls, включение сертификатов или deployment. Нет распределения по сотрудникам.
+Основная актуальная разработка — `design/d6-learning-profile`; `master` объединяется
+только после отдельного решения. A1 read-only pilot завершён, A2–A10 не реализованы.
+
+### Обязательства к 28 декабря 2026
+
+Обязательный результат — воспроизводимый source checkpoint, понятный README,
+согласованные F1/F2 решения и измеримые gates следующего инкремента. Публичный
+production и вся A2–A10 программа не обещаются к этой дате без прохождения gates.
+
+| Этап / статус | Зависимости | Результат | Критерий готовности |
+|---|---|---|---|
+| Checkpoint / выполняется | reviewed A1 + безопасный Git manifest | реализация и документация в существующей ветке origin | clean-clone проверки, remote HEAD == local, исключены secrets/data/ledger |
+| F1 / прерван, восстановить | сохранённый content/media evidence, owner scope | завершённый Course10 content/readiness audit | проверены источники/оценивание/9видео, устранены подтверждённые блокеры; без автопубликации |
+| F2 / решение владельца ожидается | issuer/global/policy/trusted origin | явный режим сертификатов и план текста116 | отдельная isolated issuance/owner PDF/negative QA; live issuance без approval запрещена |
+| A2 + минимальные A3/A8 / план | A1 acceptance, protocol/source ACL contracts | узкий vertical slice личного versioned плана | schema/provenance/ACL, synthetic browser QA, budget/data approvals до live; не official course mutation |
+
+Если F1/F2 или data/budget gates не готовы к28.12, результат — честный BLOCKED с
+конкретным недостающим решением, не декларация production readiness по старым тестам.
+
+### Последующее развитие (после принятия предыдущих gates)
+
+| Этап / статус | Зависимости | Результат | Критерий готовности |
+|---|---|---|---|
+| A3/A5 / план | typed minimal protocol из A2 | deterministic learning engine и interactive templates | воспроизводимые formative checks, session recovery, разделение official progress |
+| A4 / план, продолжение F5 | A3/A5, permission-safe sources | grounded Tutor и bounded adaptation вместо параллельного чата | объяснение/feedback без answer keys и подмены instructor review, quality/cost eval |
+| A6 / план | A4, проверенные software sources/version | practical software mode | достоверные операции/контекст версии, explicit vision approval, безопасный feedback |
+| A7 / план | A2/A3, Studio review | instructor architect создаёт reviewed drafts | explicit apply, no autopublish, существующие данные/оценки сохраняются |
+| A8/A9 / план | source ACL foundations, устойчивые events | расширенный knowledge/RAG + scoped event triggers | provenance/versioning/ACL eval, idempotent triggers, limits и human authority |
+| F6 / не подтверждён production | приложение и инфраструктурные решения | security/SMTP/storage/backup/worker readiness | HTTPS/private media/shared limits/restore/recovery/load checks; PostgreSQL до concurrent workers |
+| A10/F4/F7/F8 / план | все acceptance gates + отдельная owner authorization | финальная QA, разрешённые publication/deployment, release/handoff документы | интеграционные browser/security/cost тесты, observability/rollback/runbook, реальный smoke после отдельно разрешённого deployment |
+
+F8 здесь — финальный документированный handoff/эксплуатационная приёмка, а не новая
+скрытая функция. F4 publication и F7 deployment не выполняются автоматически.
+История D/F/A решений ниже сохранена; старые «не начато» не отменяют новые A1 результаты.
+
+
+## A1 recovery/continuation completed — 2026-12-22
+
+**A1.1–A1.6 PASS для isolated read-only single-worker pilot**, не production rollout.
+Ветка `design/d6-learning-profile`, HEAD `01579c0`; checkpoint commits не повторялись,
+дополнительных commits/staging/push нет. Реализованы закрытые LMS tools/2profiles,
+bounded loop, owner-only persistent runs/events API, additive migration, fenced worker
+и `/agents` Activity с RU/KK/EN/session-safe polling. Local settings/DB не активированы:
+explicit external-root QA settings overlay, live OFF по умолчанию.
+
+Live9/9attempts,5tools;8success+первый403 с UNKNOWN actual usage. Полный первый резерв
+USD0.02249824 сохранён; known successful2797input/321output/USD0.00059105;
+total conservative USD0.02308929/output921. Request headroom0 — больше live не выполнять.
+A1.1 catalog и goal live PASS; real UI queue→actual worker→permitted synthetic lesson
+→grounded answer/13events→reopen PASS. Никакие реальные student data не использованы.
+
+Fresh frontend666PASS; focused78PASS; backend291run/1skip/0fail плюс последние4runtime
+теста в отдельном64PASS AgentCore прогоне. Lint/build/check/migration consistency PASS.
+Actual Firefox143/BiDi60layout states PASS, pending/failure/retry/cancel/account isolation,
+320/200%/keyboard/reduced-motion PASS. Chromium/AT не проверялись. Native security and
+frontend read-only reviews проведены; найденные проблемы устранены. Подробно:
+[A1 QA](../architecture/A1_INTEGRATED_QA.md), [implementation](../architecture/A1_AGENT_CORE_IMPLEMENTATION.md),
+[operations](../architecture/A1_WORKER_OPERATIONS.md), [ledger](../architecture/A1_EXECUTION_STATUS.md).
+
+A2 не начинается; production/data-processing/retention/budget approval отдельно.
+F1 interrupted/SMTP unresolved/F2–F7, Course10 publication/certificates и sidecar sync сохранены.
+Рабочая SQLite/settings hashes unchanged; Course8 published,Course10 draft/policy off.
+
+## Исторические состояния (новый статус выше имеет приоритет)
+
+## A1 FULL — фактическая остановка (2026-12-21)
+
+A1.0-C PASS: approved 21/1/12 commits `6cff50d` / `f6bc56d` / `01579c0`. A1.1 partial adapter/offline tests, live gate **BLOCKED** до tighter full prompt token bound и total-deadline containment; live usage0/USD0. A1.2–A1.6 NOT STARTED, A2 не начинается. Next action — resolve documented pre-dispatch bound/lock/deadline, rerun offline security review, then resume already-authorized synthetic proof within unchanged cumulative caps. [Ledger](../architecture/A1_EXECUTION_STATUS.md). Ни F1, ни SMTP/deployment/publication/certificates не завершены этой остановкой.
+
 ## Актуальный маршрут A1.0 / F-фаза — 2026-12-21
 
 Этот раздел имеет приоритет над историческими «не начато» ниже. D6–D8 сохранены в `0ac92a9` и `5eaa04b`; F0 реализован, но не закоммичен. F1 был начат и прерван, не завершён и здесь не возобновляется. [Архитектурный baseline](../architecture/A0_AI_COURSES_2_ARCHITECTURE.md) утверждён для planning, не для автоматического implementation.

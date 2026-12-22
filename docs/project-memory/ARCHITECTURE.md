@@ -1,5 +1,14 @@
 # Architecture
 
+## 2026-12-22 — A1 implemented pilot
+
+`agent_core` теперь содержит provider/registry/runner/models/state/worker и owner APIs,
+`agent_core.qa_settings` + `config.agent_runtime` дают opt-in isolated app/URL integration,
+не меняя working settings. Existing AI Guide остаётся независимым прежним API.
+Agent Activity — typed bounded actual events, не reasoning stream. Production активация,
+несколько workers/PostgreSQL и A2 generation не выполнены. [Actual implementation](../architecture/A1_AGENT_CORE_IMPLEMENTATION.md).
+
+
 **Актуализация:** 2026-12-21 / A1.0, source inspection. Production deployment не установлен этой страницей. Утверждённая будущая архитектура: [A0 baseline](../architecture/A0_AI_COURSES_2_ARCHITECTURE.md); компоненты AI Courses 2.0 пока не реализованы.
 
 ## System shape
@@ -60,3 +69,7 @@ Browser (React 19 / Vite)
 ## Evidence limits
 
 This is a source architecture map, not proof that current services are running. Current migrations, database records, secrets, production hosts, browser flows and deployed media routing require separately authorized checks. Do not read learner records or credentials just to refresh this overview.
+
+## A1 partial implementation — 2026-12-21
+
+`agent_core/providers`, `feasibility.py`, `live_budget.py` и offline tests созданы после checkpoint `01579c0`. Не подключены в Django INSTALLED_APPS/URLs; нет agent DB entities, worker или UI. Legacy Guide unchanged. Live blocked до full prompt upper-bound/deadline/lock; никакого нового runtime data access. [Фактический scope](../architecture/A1_AGENT_CORE_IMPLEMENTATION.md).
