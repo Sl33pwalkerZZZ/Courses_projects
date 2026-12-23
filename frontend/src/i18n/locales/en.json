@@ -385,6 +385,7 @@
     },
     "runErrors": {
       "default": "The run was interrupted. You can try again.",
+      "iteration_limit": "The generator reached its step limit. Try again.",
       "no_curriculum": "No programme was created.",
       "no_content": "The lesson was not prepared: there were not enough checked sources.",
       "run_cancelled": "You stopped the preparation.",

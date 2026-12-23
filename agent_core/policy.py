@@ -22,6 +22,7 @@ class RunPolicy:
     model_retries: int = 1       # Shared retry allowance per model step.
     retry_network: bool = False
     rate_limit_waits: int = 3    # HTTP 429 is not billed; the wait is bounded by the wall clock.
+    submission_tool: str | None = None  # Reserve the last two steps for submission and correction.
 
     @property
     def lease_seconds(self):
@@ -33,9 +34,9 @@ POLICIES = {
     'chat': RunPolicy('', model_calls=3, tool_calls=4, wall_seconds=60, max_output=600,
                       context_bytes=6000, tool_result_bytes=4000, model_retries=0, rate_limit_waits=0, reminders=0),
     'path_plan': RunPolicy('architect'),
-    'path_unit': RunPolicy('architect', retry_network=True),
+    'path_unit': RunPolicy('architect', retry_network=True, submission_tool='submit_unit'),
     'course_plan': RunPolicy('architect'),
-    'course_unit': RunPolicy('architect', retry_network=True),
+    'course_unit': RunPolicy('architect', retry_network=True, submission_tool='submit_unit'),
     'tutor_help': RunPolicy('tutor', max_output=2000, wall_seconds=240),
 }
 MAX_EVENTS = 64

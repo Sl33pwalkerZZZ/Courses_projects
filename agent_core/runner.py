@@ -41,8 +41,15 @@ def _size(messages):
     return len(json.dumps(messages, ensure_ascii=False).encode())
 
 
-def _compact(messages, limit):
-    """Drop the oldest tool payloads first; roles and call correlation stay valid."""
+def _compact(messages, limit, submission_tool=None):
+    """Keep the latest draft for correction and preserve tool-call correlation."""
+    if _size(messages) <= limit:
+        return
+    if submission_tool:
+        drafts = [call['function'] for message in messages for call in message.get('tool_calls', [])
+                  if call['function']['name'] == submission_tool]
+        for older in drafts[:-1]:
+            older['arguments'] = '{}'
     for message in messages[2:-1]:
         if _size(messages) <= limit:
             return
@@ -102,14 +109,16 @@ def run_agent(actor, profile, goal, provider, budget, emit, cancelled, *, task=N
     must_call = None
     seen = set(); tools = reminders = 0; deadline = time.monotonic() + policy.wall_seconds
     with request_deadline(policy.wall_seconds):
-        for _ in range(policy.model_calls):
+        for step in range(policy.model_calls):
             if cancelled():
                 raise ProofError('run_cancelled')
             if policy is not POLICIES['chat']:
-                _compact(messages, policy.context_bytes)
+                _compact(messages, policy.context_bytes, policy.submission_tool)
             if _size(messages) > policy.context_bytes:
                 raise ProofError('context_limit')
             emit('model.requested', {})
+            if policy.submission_tool and step >= policy.model_calls - 2:
+                must_call = policy.submission_tool
             answer = _request(task, provider, budget, messages, emit, cancelled, deadline, must_call)
             must_call = None
             if cancelled():
@@ -147,6 +156,9 @@ def run_agent(actor, profile, goal, provider, budget, emit, cancelled, *, task=N
                     emit('tool.completed', {'tool': label, 'items': len(result)})
                 except ToolRejected as rejected:
                     result = {'error': rejected.code, 'details': rejected.details}
+                    if call.name == policy.submission_tool and rejected.code in (
+                            'schema_invalid', 'quality_low', 'answer_key_unverified', 'duplicate_call'):
+                        must_call = policy.submission_tool
                     emit('tool.rejected', {'tool': label, 'code': rejected.code})
                 messages.append({'role': 'tool', 'tool_call_id': call.id,
                                  'content': json.dumps(result, ensure_ascii=False)})

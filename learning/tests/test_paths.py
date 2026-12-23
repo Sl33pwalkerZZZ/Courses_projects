@@ -16,6 +16,7 @@ from learning.plans import PlanConflict, save_unit
 from learning.tasks import build_task
 from progress.models import Enrollment, LessonProgress
 from .base import DRAFTS, PATHS, LearningCase, Scripted
+from .test_protocol import lesson
 
 SEARCH = [('get_learning_brief', {}), ('search_published_courses', {'query': 'Python'}), ('search_sources', {'query': 'Python'})]
 
@@ -207,6 +208,53 @@ class AgentRunTests(LearningCase):
     def test_iteration_limit_and_repeated_calls(self):
         plan = self.create(provider=Scripted(*[('get_learning_brief', {})] * 20))
         self.assertEqual(plan.error, 'iteration_limit')
+
+    def test_retry_of_failed_unit_uses_remaining_steps_to_correct_the_quiz(self):
+        plan = self.confirmed(work=False)
+        read = ('read_source', {'source_id': 'py-01-start'})
+        self.work(Scripted(*[read] * 8))
+        self.assertEqual(self.unit(plan).error, 'iteration_limit')
+        retry = self.api(plan.owner).post(self.url(plan, 'units/u01/prepare/'),
+                                          {'idempotency_key': str(uuid.uuid4())}, format='json')
+        self.assertEqual(retry.status_code, 202)
+
+        valid = lesson(source_ids=['py-01-start'])
+        unverified = lesson(source_ids=['py-01-start'])
+        unverified['blocks'][2]['evidence'] = 'Этой цитаты нет в занятии.'
+        writer = Scripted(('get_unit_brief', {}), ('search_sources', {'query': 'строки'}), read,
+                          ('search_sources', {'query': 'длина строки'}), 'Черновик готов',
+                          ('submit_unit', {}), ('submit_unit', unverified), ('submit_unit', valid))
+        self.work(writer)
+        self.assertEqual(writer.required[-3:], ['submit_unit'] * 3)
+        self.assertIn('answer_key_unverified', writer.seen[-1])
+        unit = self.unit(plan)
+        self.assertEqual((unit.status, unit.error, unit.versions.count()), ('ready', '', 1))
+        self.assertEqual(unit.current.content['blocks'][2]['verification'], 'lesson')
+
+    def test_course_unit_reserves_a_submission_and_correction_after_research(self):
+        plan = self.confirmed(course=True, work=False)
+        search = [('search_sources', {'query': f'Тема {i}'}) for i in range(5)]
+        writer = Scripted(('get_unit_brief', {}), *search, ('submit_unit', {}), ('submit_unit', lesson(source_ids=[])))
+        self.work(writer)
+        self.assertEqual(writer.required, [None] * 6 + ['submit_unit'] * 2)
+        self.assertEqual(self.unit(plan).status, 'ready')
+
+    def test_large_rejected_drafts_leave_room_for_the_latest_correction(self):
+        plan = self.confirmed(work=False)
+        draft = lesson(source_ids=[])
+        draft['blocks'][0]['text'] = 'Материал занятия. ' * 200
+        draft['blocks'][1]['text'] = 'Подробный пример. ' * 200
+        draft['blocks'][2]['evidence'] = 'Цитата отсутствует в тексте.'
+        invalid_schema = {**draft, 'unexpected_field': True}
+        writer = Scripted(('get_unit_brief', {}), ('submit_unit', invalid_schema),
+                          ('submit_unit', draft), ('submit_unit', lesson(source_ids=[])))
+        self.work(writer)
+        self.assertEqual(writer.required, [None, None, 'submit_unit', 'submit_unit'])
+        self.assertEqual(self.unit(plan).status, 'ready')
+        final_messages = json.loads(writer.seen[-1])
+        drafts = [call['function']['arguments'] for message in final_messages for call in message.get('tool_calls', [])
+                  if call['function']['name'] == 'submit_unit']
+        self.assertEqual([json.loads(args) for args in drafts], [{}, draft])
 
     def test_duplicate_request_returns_the_same_plan(self):
         client, data = self.api(self.student), self.request()

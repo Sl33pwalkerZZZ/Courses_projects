@@ -34,10 +34,12 @@ SYSTEM = {
         'number of lessons and lesson duration from the brief. Group lessons into modules with the "module" field. Check the '
         'catalog and sources, then call propose_curriculum once; a curriculum written as text is lost.',
     'unit': COMMON + 'Goal: write one complete lesson, not an outline. Read the unit brief and its sources, then call submit_unit '
-        'once with: explanations in your own words that really teach the topic (500+ characters in total), a worked example, '
+        'with explanations in your own words that really teach the topic (500+ characters in total), a worked example, '
         'checks of understanding and step-by-step practice. Give every block a short title. Fill the unit time: normally 3-5 '
         'explanation blocks that cover every objective with reasons and typical mistakes, 1-2 code examples, 2-3 quizzes. Every quiz needs an explanation and an "evidence" sentence copied '
-        'verbatim from a source you read or from your own explanation. Code is shown, never executed.',
+        'verbatim from a source you read or from the text of an explanation block in the same submission. '
+        'If quiz evidence is rejected, copy the supporting sentence from your explanation block (at least 12 '
+        'characters) and resubmit the complete corrected unit. Code is shown, never executed.',
     'tutor_help': 'You are a personal tutor. Look at the actual situation with the tools before acting, then choose the action that '
         'fits it: after a wrong answer explain the misconception and offer a different exercise; after repeated mistakes suggest '
         'a review or propose a path change; after success suggest the next step; for free practice give preliminary feedback on '
