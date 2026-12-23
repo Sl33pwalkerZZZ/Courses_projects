@@ -1,7 +1,10 @@
 """Bounded, non-streaming Groq adapter; no SDK, retries, built-in tools or logging."""
+import errno
+from http.client import IncompleteRead
 import json
 import re
 import socket
+import ssl
 import time
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request
@@ -193,7 +196,11 @@ class GroqProvider:
             raise ProviderError(code, http_status=error.code, retry_after=wait) from None
         except (TimeoutError, socket.timeout):
             raise ProviderError('provider_timeout') from None
-        except (URLError, OSError):
-            raise ProviderError('provider_network') from None
+        except (OSError, IncompleteRead) as error:
+            cause = error.reason if isinstance(error, URLError) else error
+            transient = (isinstance(cause, (ConnectionError, IncompleteRead, TimeoutError, ssl.SSLEOFError))
+                         or getattr(cause, 'errno', None) in
+                         (socket.EAI_AGAIN, errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ENETRESET))
+            raise ProviderError('provider_network', retry_after=2 if transient else None) from None
         except (ValueError, UnicodeError, RecursionError):
             raise ProviderError('provider_protocol') from None

@@ -79,6 +79,10 @@ def _request(task, provider, budget, messages, emit, cancelled, deadline, must_c
                     and time.monotonic() + wait + 10 < deadline):
                 waits += 1
                 _wait(wait, emit, cancelled)
+            elif (error.code == 'provider_network' and policy.retry_network and wait
+                  and retries < policy.model_retries and time.monotonic() + wait + 10 < deadline):
+                retries += 1
+                _wait(wait, emit, cancelled)
             elif error.code in ('provider_protocol', 'provider_bad_request') and retries < policy.model_retries:
                 retries += 1
                 emit('model.retried', {})

@@ -1,12 +1,14 @@
 """Owner-authorized MVP allowance: closed by default, reserved before I/O, never refunded on doubt."""
 import time
 from types import SimpleNamespace
+from unittest.mock import Mock
 from django.test import override_settings
 from agent_core.feasibility import ProofError
 from agent_core.models import AgentSpend
 from agent_core.policy import POLICIES
 from agent_core.providers.base import Completion, ProviderError
 from agent_core.providers.pricing import PRICES
+from agent_core.runner import _request
 from agent_core.spend import MvpBudget, usage
 from agent_core.worker import process_one
 from .base import PATHS, LearningCase
@@ -82,8 +84,28 @@ class SpendTests(LearningCase):
         self.assertEqual(provider.calls, 0)
 
     @override_settings(AGENT_MVP_BUDGET=GRANT)
+    def test_lesson_retries_once_and_keeps_uncertain_spend(self):
+        for task_name, succeeds in [('path_unit', True), ('course_unit', False)]:
+            with self.subTest(task=task_name), override_settings(AGENT_MVP_BUDGET={**GRANT, 'authorization': task_name}):
+                policy = POLICIES[task_name]
+                task = SimpleNamespace(policy=policy, definitions=[])
+                budget = MvpBudget(self.run_row, policy, pricing_verifier=lambda model: PRICES[model])
+                error = ProviderError('provider_network', retry_after=0.01)
+                provider = Provider()
+                provider.complete = Mock(side_effect=[error, provider.outcome if succeeds else error])
+                args = (task, provider, budget, [], lambda *args: None, lambda: False, time.monotonic() + 60)
+                if succeeds:
+                    self.assertEqual(_request(*args), provider.outcome)
+                else:
+                    with self.assertRaisesRegex(ProviderError, 'provider_network'):
+                        _request(*args)
+                rows = AgentSpend.objects.filter(authorization=task_name).order_by('pk')
+                self.assertEqual(list(rows.values_list('status', flat=True)), ['unknown', 'accounted' if succeeds else 'unknown'])
+                self.assertGreater(usage()['uncertain'], 0)
+                self.assertEqual(provider.complete.call_count, 2)
+
+    @override_settings(AGENT_MVP_BUDGET=GRANT)
     def test_rate_limit_is_waited_out_within_bounds(self):
-        from agent_core.runner import _request
         answers = [ProviderError('provider_rate_limited', http_status=429, retry_after=0.01), Completion('ok', (), 'stop', 1, 1)]
         budget = SimpleNamespace(complete=lambda *a, **k: (_ for _ in ()).throw(answers.pop(0)) if len(answers) == 2 else answers.pop(0))
         events = []

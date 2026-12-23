@@ -6,16 +6,32 @@ from unittest.mock import patch
 
 from django.test import override_settings
 from agent_core.models import AgentRun
+from agent_core.providers.base import ProviderError
 from agent_core.runner import ToolRejected
 from certificates.models import Certificate
 from courses.models import Course, CourseImport
 from learning.models import LearningPlan
 from learning.tasks import build_task
 from progress.models import Enrollment
+from scripts.agent_demo.runtime import MockProvider
 from .base import DRAFTS, PATHS, LearningCase
 
 
 class DraftTests(LearningCase):
+    def test_course_lesson_is_saved_after_a_dropped_model_connection(self):
+        plan = self.confirmed(course=True, work=False)
+        provider = MockProvider()
+        complete = provider.complete
+        def drop_first(*args, **kwargs):
+            provider.complete = complete
+            raise ProviderError('provider_network', retry_after=0.01)
+
+        provider.complete = drop_first
+        self.work(provider)
+        unit = self.unit(plan)
+        self.assertEqual((unit.status, unit.current.number), ('ready', 1))
+        self.assertEqual(unit.run.status, 'succeeded')
+
     @override_settings(LEARNING_RUNS_PER_HOUR=1)
     def test_hourly_quota_bypass_applies_only_to_course_generation(self):
         self.create(course=True)

@@ -7,7 +7,7 @@ class ProviderError(Exception):
     def __init__(self, code, *, http_status=None, retry_after=None):
         self.code = code
         self.http_status = http_status
-        self.retry_after = retry_after  # Seconds, only for a bounded rate-limit answer.
+        self.retry_after = retry_after  # Suggested delay in seconds for a transient failure.
         super().__init__(code)
 
 

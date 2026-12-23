@@ -1,6 +1,9 @@
 """Offline provider/proof regressions. No network, Django settings, ORM or real accounts."""
 from io import BytesIO
+from http.client import IncompleteRead
 import json
+import socket
+import ssl
 from pathlib import Path
 import tempfile
 import unittest
@@ -84,6 +87,15 @@ class AdapterTests(unittest.TestCase):
             with self.subTest(code=code), self.assertRaisesRegex(ProviderError, '^'+code+'$'):
                 GroqProvider(api_key='synthetic-key', transport=transport).complete([], [], max_output=10)
             self.assertEqual(transport.call_count, 1)
+
+    def test_only_transient_network_failures_suggest_a_retry(self):
+        for error, delay in ((ConnectionResetError(), 2), (URLError(BrokenPipeError()), 2),
+                             (IncompleteRead(b''), 2), (URLError(socket.gaierror(socket.EAI_AGAIN, 'dns')), 2),
+                             (URLError(ssl.SSLCertVerificationError()), None), (URLError('bad proxy'), None)):
+            provider = GroqProvider(api_key='synthetic-key', transport=Mock(side_effect=error))
+            with self.subTest(error=error), self.assertRaisesRegex(ProviderError, '^provider_network$') as caught:
+                provider.complete([], [])
+            self.assertEqual(caught.exception.retry_after, delay)
 
     def test_malformed_and_oversized_body(self):
         for raw in [b'no json', b'{}', b'x' * 100001, b'{"choices":[],"choices":[]}']:
