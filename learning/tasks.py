@@ -8,7 +8,7 @@ import re
 from django.conf import settings
 
 from agent_core.feasibility import ProofError, definition
-from agent_core.policy import POLICIES
+from agent_core.policy import POLICIES, course_test_quotas_disabled
 from agent_core.registry import execute as execute_lms, rank_courses
 from agent_core.runner import ToolRejected
 from agent_core.state import event_locked, fenced
@@ -210,7 +210,7 @@ class LearningTask:
     def search_web(self, query):
         self.researched = True
         self.web_calls += 1
-        if self.web_calls > getattr(settings, 'LEARNING_WEB_CALLS_PER_RUN', 2):
+        if not course_test_quotas_disabled(self.run.task) and self.web_calls > getattr(settings, 'LEARNING_WEB_CALLS_PER_RUN', 2):
             raise ToolRejected('limit_reached', ['web search limit for this run reached'])
         try:
             rows = self.searcher.search(query)

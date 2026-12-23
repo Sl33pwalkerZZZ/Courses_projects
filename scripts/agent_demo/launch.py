@@ -298,6 +298,8 @@ def main():
             from courses.ai_guide import environment_value
             if not environment_value('GROQ_API_KEY'):
                 raise SystemExit('LIVE needs GROQ_API_KEY in the environment or in the local .env file')
+            if settings.LEARNING_WEB_SEARCH_ENABLED and not environment_value('TAVILY_API_KEY'):
+                raise SystemExit('Web search needs TAVILY_API_KEY in the environment or in the local .env file')
         start(root, args)
 
 

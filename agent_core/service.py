@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from .models import AgentRun, AgentSession
-from .policy import POLICIES
+from .policy import POLICIES, course_test_quotas_disabled
 from .state import event_locked, finished_locked
 
 ACTIVE = ('queued', 'running')
@@ -43,7 +43,7 @@ def enqueue(owner, *, task, goal, key, profile=None, payload=None):
                 raise RunRefused('provider_off', 503)  # Never queue work that nothing can execute.
             recent = AgentRun.objects.filter(owner=owner, created_at__gte=timezone.now() - timedelta(hours=1))
             recent = recent.filter(task='chat') if task == 'chat' else recent.exclude(task='chat')
-            if recent.count() >= hourly_limit(task):
+            if not course_test_quotas_disabled(task) and recent.count() >= hourly_limit(task):
                 raise RunRefused('run_quota', 429)
             session = AgentSession.objects.create(owner=owner)
             run = AgentRun.objects.create(session=session, owner=owner, idempotency_key=key,

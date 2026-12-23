@@ -1,14 +1,54 @@
 """Instructor generator: review, edit and a safe one-time import into Studio."""
+import io
 import json
 import uuid
-from courses.models import Course, CourseImport
+from unittest.mock import patch
+
+from django.test import override_settings
+from agent_core.models import AgentRun
+from agent_core.runner import ToolRejected
 from certificates.models import Certificate
+from courses.models import Course, CourseImport
 from learning.models import LearningPlan
+from learning.tasks import build_task
 from progress.models import Enrollment
-from .base import LearningCase
+from .base import DRAFTS, PATHS, LearningCase
 
 
 class DraftTests(LearningCase):
+    @override_settings(LEARNING_RUNS_PER_HOUR=1)
+    def test_hourly_quota_bypass_applies_only_to_course_generation(self):
+        self.create(course=True)
+        client = self.api(self.author)
+        self.assertEqual(client.post(DRAFTS, self.brief(), format='json').status_code, 429)
+        with self.settings(LEARNING_COURSE_TEST_NO_QUOTAS=True):
+            self.assertEqual(client.post(PATHS, self.request(), format='json').status_code, 429)
+            self.assertEqual(client.post(DRAFTS, self.brief(), format='json').status_code, 201)
+
+    @override_settings(LEARNING_WEB_SEARCH_ENABLED=True)
+    def test_tavily_sources_and_test_quota_for_course_outline_and_lesson(self):
+        self.confirmed(course=True, work=False)
+        rows = [{'title': 'Python', 'url': 'https://docs.python.org/3/', 'content': 'Python tutorial'}]
+
+        def transport(request, timeout):
+            self.assertEqual(json.loads(request.data)['query'], 'Python')
+            return io.BytesIO(json.dumps({'results': rows}).encode())
+
+        with patch.dict('os.environ', {'TAVILY_API_KEY': 'synthetic'}), patch(
+                'learning.web.build_opener') as opener:
+            opener.return_value.open.side_effect = transport
+            for task_name in ('course_plan', 'course_unit'):
+                run = AgentRun.objects.get(owner=self.author, task=task_name)
+                task = build_task(run, external=True, origin='groq')
+                for _ in range(2):
+                    found = task.execute('search_web', {'query': 'Python'})
+                with self.assertRaises(ToolRejected):
+                    task.execute('search_web', {'query': 'Python'})
+                with self.settings(LEARNING_COURSE_TEST_NO_QUOTAS=True):
+                    self.assertEqual(task.execute('search_web', {'query': 'Python'}), found)
+                self.assertEqual(found[0]['snippet'], 'Python tutorial')
+                self.assertIn(found[0]['source_id'], task.found)
+
     def ready(self, **options):
         plan = self.confirmed(course=True, **options)
         self.api(self.author).post(self.url(plan, 'prepare-all/'))

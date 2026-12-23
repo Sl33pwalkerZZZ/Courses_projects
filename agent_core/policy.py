@@ -1,6 +1,12 @@
 """Server-owned bounds and capabilities for every kind of run. Never model-selected."""
 from dataclasses import dataclass
 
+from django.conf import settings
+
+
+def course_test_quotas_disabled(task):
+    return task in ('course_plan', 'course_unit') and getattr(settings, 'LEARNING_COURSE_TEST_NO_QUOTAS', False)
+
 
 @dataclass(frozen=True)
 class RunPolicy:
