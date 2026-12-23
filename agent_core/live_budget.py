@@ -1,7 +1,6 @@
 """Locked, durable cumulative A1 USD1 allowance. No automatic retries/reset of uncertainty."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
-import fcntl
 import json
 import hashlib
 import os
@@ -9,6 +8,7 @@ from pathlib import Path
 import tempfile
 import time
 import uuid
+from .locks import try_lock, unlock
 from .providers.base import ProviderError
 from .providers.deadline import request_deadline
 from .feasibility import ProofError
@@ -87,11 +87,9 @@ class LiveBudget:
         fd = os.open(str(self.path) + '.lock', flags, 0o600)
         acquired = False
         try:
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                acquired = True
-            except BlockingIOError:
-                raise ProofError('budget_busy') from None
+            acquired = try_lock(fd)
+            if not acquired:
+                raise ProofError('budget_busy')
             if self.path.is_symlink():
                 raise ProofError('budget_state_invalid')
             if self.path.exists():
@@ -117,7 +115,7 @@ class LiveBudget:
             yield
         finally:
             if acquired:
-                fcntl.flock(fd, fcntl.LOCK_UN)
+                unlock(fd)
             os.close(fd)
 
     def save(self):
@@ -127,6 +125,8 @@ class LiveBudget:
             json.dump(self.state, f, indent=2)
             f.write('\n'); f.flush(); os.fsync(f.fileno())
         os.replace(name, self.path)
+        if os.name == 'nt':  # Windows cannot fsync a directory; rename durability is left to the filesystem.
+            return
         directory = os.open(self.path.parent, os.O_RDONLY)
         try:
             os.fsync(directory)

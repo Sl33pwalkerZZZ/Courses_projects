@@ -1,11 +1,13 @@
 import { useId, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { LayoutDashboard, Library, ClipboardCheck, FileUp, Users, ShieldCheck, UserCog, ChevronDown } from 'lucide-react'
+import { LayoutDashboard, Library, ClipboardCheck, FileUp, Users, ShieldCheck, UserCog, ChevronDown, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useLearningStatus } from '../../hooks/useLearning'
 
 export default function StudioNavigation({ identity }) {
   const { t } = useTranslation()
   const { pathname } = useLocation()
+  const generator = useLearningStatus() === 'available'
   const [openPath, setOpenPath] = useState(null)
   const open = openPath === pathname
   const id = useId()
@@ -17,6 +19,7 @@ export default function StudioNavigation({ identity }) {
   const links = [
     ['/instructor', 'dashboard', LayoutDashboard],
     ['/instructor/courses', identity.is_moderator ? 'allCourses' : 'courses', Library],
+    ...(generator ? [['/instructor/ai', 'aiDrafts', Sparkles]] : []),
     ['/instructor/submissions', 'submissions', ClipboardCheck],
     ['/instructor/import', 'import', FileUp],
     ...(identity.is_moderator ? [['/instructor/enrollment-requests', 'enrollmentRequests.title', Users], ['/instructor/reviews', 'reviews', ShieldCheck]] : []),

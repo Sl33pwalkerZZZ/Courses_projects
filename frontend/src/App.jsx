@@ -18,6 +18,11 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const Profile = lazy(() => import('./pages/Profile'))
 const AgentActivity = lazy(() => import('./pages/AgentActivity'))
+const Learn = lazy(() => import('./pages/Learn'))
+const LearnPath = lazy(() => import('./pages/LearnPath'))
+const LearnUnit = lazy(() => import('./pages/LearnUnit'))
+const CourseGenerator = lazy(() => import('./pages/instructor/CourseGenerator'))
+const CourseDraft = lazy(() => import('./pages/instructor/CourseGenerator').then(module => ({ default: module.CourseDraft })))
 const CertificateVerification = lazy(() => import('./pages/CertificateVerification'))
 const InstructorPreview = lazy(() => import('./pages/InstructorPreview'))
 const StudioAccessGuard = lazy(() => import('./pages/instructor/InstructorStudio').then(module => ({ default: module.StudioAccessGuard })))
@@ -74,11 +79,16 @@ export default function App() {
               <Route path="/certificates/verify/:verificationId" element={<CertificateVerification key={pathname} />} />
               <Route path="/profile" element={authed ? <Profile key={session.generation} /> : <Navigate to="/login" replace />} />
               <Route path="/agents" element={authed ? <AgentActivity key={session.generation} /> : <Navigate to="/login" replace />} />
+              <Route path="/learn" element={authed ? <Learn key={session.generation} /> : <Navigate to="/login" replace />} />
+              <Route path="/learn/:pathId" element={authed ? <LearnPath key={`${session.generation}:${pathname}`} /> : <Navigate to="/login" replace />} />
+              <Route path="/learn/:pathId/units/:unitKey" element={authed ? <LearnUnit key={session.generation} /> : <Navigate to="/login" replace />} />
               <Route path="/courses/:slug" element={<CourseDetail key={session.generation} />} />
               <Route path="/instructor" element={<InstructorStudio key={session.generation} />}>
                 <Route index element={<Dashboard />} />
                 <Route path="courses" element={<StudioCourseList />} />
                 <Route path="courses/new" element={<NewCourse />} />
+                <Route path="ai" element={<CourseGenerator />} />
+                <Route path="ai/:draftId" element={<CourseDraft key={pathname} />} />
                 <Route path="import" element={<WordImport />} />
                 <Route path="submissions" element={<Submissions />} />
                 <Route path="enrollment-requests" element={<StudioAccessGuard moderator><EnrollmentRequests /></StudioAccessGuard>} />

@@ -340,3 +340,17 @@ F0 uncommitted, production SMTP не проверен; F1 прерван и не
 ## 2026-12-21 — A1 live gate требует pre-dispatch bound, не post-hoc usage
 
 Owner A1 FULL разрешил three checkpoint commits и synthetic inference в cumulative USD0.05/9 requests/12 tools/12000 input/4000 output. Checkpoint completed `6cff50d`/`f6bc56d`/`01579c0`; A1 implementation остаётся uncommitted. Byte payload+2048 framing не доказан как upper bound; после независимого security review эвристика удалена. Default использует documented model context ceiling131072 и блокирует dispatch против input allowance12000. Live usage0, не объявлять agenticity по mocks. Перед live дополнительно нужны hard total deadline и enforced caller ledger lock. A1.2–A1.6 gated, не начаты; F1/SMTP и official course/certificate boundaries без изменений. [Ledger](../architecture/A1_EXECUTION_STATUS.md).
+
+## 2026-12-23 — Course Generator MVP
+
+- Личная программа и черновик курса — одна модель `LearningPlan` с разным `kind`: одинаковые версии,
+  подтверждения и генерация, разные права и разный итог.
+- Результат модель сдаёт через инструменты с закрытыми схемами. Сервер возвращает замечания, и модель исправляет
+  работу в том же запуске. Причина: Groq не сочетает structured output с инструментами.
+- Порядок «каталог → источники → программа» проверяет сервер, а не подсказка модели.
+- Ключ ответа принимается, только если подтверждён дословной цитатой; иначе вопрос отклоняется или помечается.
+- Подтверждение действует на точный хеш содержания. Любая правка требует нового подтверждения.
+- Перенос в Studio создаёт только неопубликованный курс; существующие проверки публикации не ослаблены.
+- Прогресс личных программ не смешивается с официальным прогрессом, тестами и сертификатами.
+- Расход LIVE хранится в БД стенда. Старый JSON ledger A1 остаётся историческим и не изменяется.
+- MVP включается отдельной конфигурацией. Подключение к рабочей БД — отдельное решение с backup и миграцией.

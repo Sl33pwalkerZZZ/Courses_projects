@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { logout } from '../api'
 import useAuth from '../hooks/useAuth'
 import useInstructor from '../hooks/useInstructor'
+import { useLearningStatus } from '../hooks/useLearning'
 import ThemeToggle from './ThemeToggle'
 import LanguageSwitcher from './LanguageSwitcher'
 import Button from './ui/Button'
@@ -17,6 +18,7 @@ export default function Header() {
   const { pathname, hash } = useLocation()
   const authed = useAuth()
   const { identity: instructor } = useInstructor()
+  const learning = useLearningStatus()
   const [menuOpen, setMenuOpen] = useState(false)
   const headerRef = useRef(null)
 
@@ -56,6 +58,7 @@ export default function Header() {
         document.getElementById('course-library')?.scrollIntoView()
       }}>{t('header.catalog')}</Link>
       {authed ? <>
+        {learning === 'available' && <NavLink to="/learn" className="catalog-nav-link" onClick={() => setMenuOpen(false)}>{t('architect.nav')}</NavLink>}
         {instructor?.can_access_studio && <NavLink to="/instructor" className="catalog-nav-link" onClick={() => setMenuOpen(false)}>{t('instructorStudio.title')}</NavLink>}
         <NavLink to="/profile" className="catalog-nav-link" onClick={() => setMenuOpen(false)}>{t('header.profile')}</NavLink>
         <Button variant="ghost" onClick={handleLogout}>{t('header.logout')}<LogOut size={16} aria-hidden="true" /></Button>
@@ -69,7 +72,7 @@ export default function Header() {
   return (
     <>
       <a className="skip-link v2-skip-link" href="#main-content">{t('header.skip')}</a>
-      <header ref={headerRef} className={`site-header v2-scope${pathname === '/' ? ' site-header--landing' : ''}`}>
+      <header ref={headerRef} className={`site-header v2-scope${pathname === '/' ? ' site-header--landing' : ''}${authed && learning === 'available' && instructor?.can_access_studio ? ' site-header--wide' : ''}`}>
         <div className="header-inner">
           <Link to="/" className="brand" aria-label={t('header.home')}>AI <span aria-hidden="true">/</span> COURSES</Link>
           <nav className="header-nav" aria-label={t('header.navigation')}>{navigation()}</nav>

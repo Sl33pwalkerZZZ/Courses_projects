@@ -1,5 +1,11 @@
-"""Hard elapsed-time bound for the supported POSIX main-thread worker/CLI."""
+"""Hard elapsed-time bound for the supported main-thread worker/CLI.
+
+POSIX uses ITIMER_REAL and interrupts blocking calls. Windows has no such signal:
+a watchdog raises TimeoutError in the main thread at the next Python bytecode, so a
+single blocking C call may overrun by at most its own (socket/SQLite) timeout.
+"""
 from contextlib import contextmanager
+import ctypes
 import math
 import signal
 import threading
@@ -9,12 +15,14 @@ from .base import ProviderError
 _depth = 0  # Only the main thread may enter; nested owned deadlines keep the earlier alarm.
 
 
+def _allowed(seconds):
+    return (threading.current_thread() is threading.main_thread()
+            and isinstance(seconds, (int, float)) and math.isfinite(seconds) and seconds > 0)
+
+
 @contextmanager
-def request_deadline(seconds):
+def _alarm_deadline(seconds):
     global _depth
-    if (not hasattr(signal, 'setitimer') or threading.current_thread() is not threading.main_thread()
-            or not isinstance(seconds, (int, float)) or not math.isfinite(seconds) or seconds <= 0):
-        raise ProviderError('provider_deadline_unavailable')
     old_delay, old_interval = signal.getitimer(signal.ITIMER_REAL)
     if old_interval or (old_delay and not _depth):
         raise ProviderError('provider_deadline_unavailable')
@@ -34,3 +42,40 @@ def request_deadline(seconds):
         remaining = old_delay - (time.monotonic() - started)
         if old_delay and remaining > 0:
             signal.setitimer(signal.ITIMER_REAL, remaining)
+
+
+@contextmanager
+def _watchdog_deadline(seconds):
+    target = ctypes.c_ulong(threading.get_ident())
+    raise_in = ctypes.pythonapi.PyThreadState_SetAsyncExc
+    guard = threading.Lock()
+    state = {'open': True, 'fired': False}
+    def expire():
+        with guard:
+            if state['open']:
+                state['fired'] = True
+                raise_in(target, ctypes.py_object(TimeoutError))
+    timer = threading.Timer(seconds, expire)
+    timer.daemon = True
+    timer.start()
+    try:
+        yield
+    finally:
+        while state['open']:
+            try:
+                with guard:
+                    if state['fired']:
+                        raise_in(target, None)  # Drop an alarm that was not delivered yet.
+                    state['open'] = False
+            except TimeoutError:
+                continue
+        timer.cancel()
+
+
+@contextmanager
+def request_deadline(seconds):
+    if not _allowed(seconds):
+        raise ProviderError('provider_deadline_unavailable')
+    bound = _alarm_deadline if hasattr(signal, 'setitimer') else _watchdog_deadline
+    with bound(seconds):
+        yield

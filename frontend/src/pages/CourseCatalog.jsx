@@ -5,6 +5,7 @@ import CatalogFilters from '../components/CatalogFilters'
 import CourseCard from '../components/CourseCard'
 import HomeHero from '../components/HomeHero'
 import { CatalogSkeleton, CatalogState } from '../components/CatalogState'
+import LearningGoal from '../components/learning/LearningGoal'
 import LearningWorkflow from '../components/LearningWorkflow'
 import ClosingInvitation from '../components/landing/ClosingInvitation'
 import './CourseCatalog.css'
@@ -54,6 +55,7 @@ export default function CourseCatalog() {
   return (
     <div className="catalog-page v2-scope graphite-landing">
       <HomeHero />
+      <LearningGoal courses={courses} />
       <LearningWorkflow />
       <section id="course-library" className="course-library course-discovery" aria-labelledby="library-title" aria-busy={!courses && !error}>
         <div className="library-heading gl-library-heading">

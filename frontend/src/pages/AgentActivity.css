@@ -12,6 +12,7 @@
   font: inherit; color: var(--v2-text); background: var(--v2-surface); border: 1px solid var(--v2-control-border); border-radius: var(--v2-radius-control, 8px); }
 .agent-history button:hover, .agent-history button[aria-current="true"] { background: var(--v2-surface-raised); }
 .agent-history span, .agent-timeline span { display: block; color: var(--v2-text-muted); font-size: .875em; }
+.agent-timeline time { display: block; color: var(--v2-text-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .agent-timeline { padding-inline-start: 1.5rem; }
 .agent-timeline li { padding-block: .5rem; }
 .agent-answer { white-space: pre-wrap; line-height: 1.7; max-width: 70ch; }

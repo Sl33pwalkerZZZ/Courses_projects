@@ -7,6 +7,7 @@ import { useAuthSession } from '../hooks/useAuth'
 import { loadProfile, profileAccessError } from '../utils/profileLoading'
 import EnrollmentApplications from '../components/EnrollmentApplications'
 import ProfileLearningActivity from '../components/ProfileLearningActivity'
+import PersonalPaths from '../components/learning/PersonalPaths'
 import MyCertificates, { CertificateNameConfirmation } from '../components/certificates/Certificates'
 import './Profile.css'
 
@@ -168,6 +169,7 @@ export function ProfileDashboard({ accountState, enrollments, retryAccount, retr
         )}
       </header>
       <ContinueLearning enrollments={enrollments.data} error={enrollments.error} />
+      <PersonalPaths />
       <nav className="profile-section-navigation" aria-label={t('studentVisual.profileNavigation')}>
         <a href="#profile-learning">{t('profile.coursesTitle')}</a>
         <a href="#profile-applications-title">{t('enrollment.applicationsTitle')}</a>

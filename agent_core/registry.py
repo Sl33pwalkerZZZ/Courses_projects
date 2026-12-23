@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import json
 
 from .feasibility import ProofError, definition
+from .lexical import query_terms, score
 from .providers.deadline import request_deadline
 
 
@@ -47,8 +48,23 @@ def authorize(actor, profile):
         raise ProofError('agent_access_denied')
 
 
+def rank_courses(query):
+    """Published catalog only. SQLite icontains is case-sensitive for Cyrillic, so rank in Python."""
+    from courses.models import Course
+    terms = query_terms(query)
+    # Three quarters of the meaningful query must match, not any shared common word.
+    needed = max(1, len(terms) - 1) if len(terms) > 1 else 1
+    ranked = []
+    for row in Course.objects.filter(is_published=True).order_by('pk').values('id', 'title', 'slug', 'level', 'description')[:500]:
+        text = f"{row['title']} {row['description']}"
+        if sum(score([s], text) > 0 for s in terms) >= needed and terms:
+            ranked.append((score(terms, row['title'], row['description']), row))
+    ranked.sort(key=lambda item: (-item[0], item[1]['id']))
+    return [row for _, row in ranked]
+
+
 def execute(actor, profile, name, arguments):
-    from courses.models import Course, Lesson
+    from courses.models import Lesson
     from courses.permissions import can_access_lesson
     from progress.models import Enrollment
     authorize(actor, profile)
@@ -66,8 +82,7 @@ def execute(actor, profile, name, arguments):
             raise ProofError('tool_arguments')
     with request_deadline(tool.timeout):
         if name == 'search_published_courses':
-            result = list(Course.objects.filter(is_published=True, title__icontains=arguments['query'])
-                          .order_by('pk').values('id', 'title')[:5])
+            result = [{'id': row['id'], 'title': row['title']} for row in rank_courses(arguments['query'])[:5]]
         elif name == 'read_authorized_lesson_excerpt':
             lesson = Lesson.objects.select_related('module__course').filter(pk=arguments['lesson_id']).first()
             if lesson is None or not can_access_lesson(actor, lesson):

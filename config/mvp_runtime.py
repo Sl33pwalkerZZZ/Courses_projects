@@ -1,0 +1,15 @@
+"""Opt-in Course Generator MVP overlay. Requires AGENT_ISOLATED_ROOT outside the repository.
+
+Live inference, web search and lesson-text export each stay off until configured explicitly.
+"""
+from .agent_runtime import *  # noqa: F403
+
+INSTALLED_APPS = [*INSTALLED_APPS, 'learning']  # noqa: F405
+ROOT_URLCONF = 'learning.urls'
+AGENT_RUNTIME_ENABLED = True
+AGENT_PROVIDER_MODE = 'off'                  # 'mock' | 'live' | 'off'; shown honestly in the interface.
+AGENT_MVP_BUDGET = None                      # See agent_core/spend.py.
+AGENT_MVP_MODEL = 'openai/gpt-oss-120b'
+LEARNING_WEB_SEARCH_ENABLED = False
+LEARNING_LESSON_EXTERNAL_PROCESSING = False
+LEARNING_RUNS_PER_HOUR = 40

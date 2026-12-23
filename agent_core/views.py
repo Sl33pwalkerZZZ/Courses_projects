@@ -1,13 +1,11 @@
 """Owner-only pilot API. No credentials or raw provider data in responses."""
-from datetime import timedelta
 from django.conf import settings
-from django.db import IntegrityError, transaction
-from django.utils import timezone
 from rest_framework import serializers, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .models import AgentSession, AgentRun
-from .state import event_locked
+from .models import AgentRun
+from .policy import MAX_EVENTS
+from .service import RunRefused, cancel, enqueue
 
 
 class CreateRun(serializers.Serializer):
@@ -24,7 +22,7 @@ class CreateRun(serializers.Serializer):
 def represent(row):
     return {'id':str(row.pk),'profile':row.profile,'goal':row.goal,'status':row.status,
             'result':row.result,'error':row.error,'cancel_requested':row.cancel_requested,
-            'sequence':row.sequence,'created_at':row.created_at.isoformat()}
+            'sequence':row.sequence,'created_at':row.created_at.isoformat(),'task':row.task}
 
 
 class PrivateView(APIView):
@@ -54,30 +52,20 @@ class RunList(PrivateView):
     def post(self, request):
         data = CreateRun(data=request.data);data.is_valid(raise_exception=True);v=data.validated_data
         try:
-            with transaction.atomic():
-                # Empty UPDATE obtains SQLite writer reservation without touching
-                # any LMS/user row, before reading quotas and idempotency state.
-                AgentRun.objects.filter(pk__isnull=True).update(sequence=0)
-                existing = AgentRun.objects.filter(owner=request.user,idempotency_key=v['idempotency_key']).first()
-                if existing:
-                    if existing.profile != v['profile'] or existing.goal != v['goal']:
-                        return Response({'error':'idempotency_conflict'},status=409)
-                    return Response(represent(existing))
-                if AgentRun.objects.filter(owner=request.user,status__in=['queued','running']).exists():
-                    return Response({'error':'run_active'},status=409)
-                if AgentRun.objects.filter(owner=request.user,created_at__gte=timezone.now()-timedelta(hours=1)).count() >= 5:
-                    return Response({'error':'run_quota'},status=429)
-                session = AgentSession.objects.create(owner=request.user)
-                row = AgentRun.objects.create(session=session,owner=request.user,**v)
-                event_locked(row,'run.queued')
-                return Response(represent(row),status=status.HTTP_201_CREATED)
-        except IntegrityError:
-            return Response({'error':'run_conflict'},status=409)
+            row,created = enqueue(request.user,task='chat',goal=v['goal'],key=v['idempotency_key'],profile=v['profile'])
+        except RunRefused as refused:
+            return Response({'error':refused.code},status=refused.status)
+        return Response(represent(row),status=status.HTTP_201_CREATED if created else 200)
 
 
 class RunDetail(PrivateView):
     def get(self, request, pk):
-        return Response(represent(self.owned(request,pk)))
+        row = self.owned(request,pk)
+        data = represent(row)
+        if row.task != 'chat':
+            from learning.presentation import run_sources
+            data['sources'] = run_sources(row)
+        return Response(data)
 
 
 class RunEvents(PrivateView):
@@ -85,23 +73,15 @@ class RunEvents(PrivateView):
         row = self.owned(request,pk)
         try:
             after = int(request.query_params.get('after','0'))
-            if not 0 <= after <= 32:
+            if not 0 <= after <= MAX_EVENTS:
                 raise ValueError()
         except ValueError:
             return Response({'error':'cursor_invalid'},status=400)
-        events = list(row.events.filter(sequence__gt=after).values('sequence','kind','data')[:16])
+        events = list(row.events.filter(sequence__gt=after).values('sequence','kind','data','created_at')[:16])
         return Response({'events':events,'next':events[-1]['sequence'] if events else after})
 
 
 class RunCancel(PrivateView):
     def post(self, request, pk):
         self.owned(request,pk)
-        with transaction.atomic():
-            changed = AgentRun.objects.filter(pk=pk,owner=request.user,status__in=['queued','running'],cancel_requested=False).update(cancel_requested=True)
-            row = self.owned(request,pk)
-            if changed:
-                event_locked(row,'run.cancel_requested')
-                if row.status == 'queued':
-                    row.status='cancelled';row.save(update_fields=['status','updated_at'])
-                    event_locked(row,'run.cancelled')
-        return Response(represent(row))
+        return Response(represent(cancel(request.user,pk)))

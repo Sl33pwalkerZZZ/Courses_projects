@@ -1,0 +1,141 @@
+/* Personal learning and course generator. Colours, radii and type come from v2 tokens only. */
+.arch-page { max-width: 880px; margin-inline: auto; padding-block: 16px 72px; min-width: 0; overflow-wrap: anywhere; }
+.arch-page--unit { max-width: 1240px; }
+.arch-studio { min-width: 0; overflow-wrap: anywhere; }
+.arch-page h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin-block: 12px 16px; }
+.arch-page h2, .arch-studio h2 { font-size: 1.4rem; margin-block: 0 12px; }
+.arch-page h3, .arch-studio h3 { font-size: 1.05rem; line-height: 1.4; margin-block: 0 8px; }
+.arch-page p, .arch-studio p { max-width: 70ch; }
+.arch-page :is(p, li, summary) a:not(.v2-button), .arch-studio :is(p, li) a:not(.v2-button), .arch-back { color: var(--v2-link); text-decoration: underline; text-underline-offset: 4px; }
+.arch-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.arch-intro { margin-block-end: 32px; }
+.arch-muted, .arch-page small, .arch-studio small, .arch-goal .arch-muted { color: var(--v2-text-muted); font-size: .9rem; }
+.arch-mode { padding-inline-start: 14px; border-inline-start: 3px solid var(--v2-control-border); color: var(--v2-text-muted); font-size: .9rem; }
+.arch-mode strong { color: var(--v2-text); }
+.arch-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-block-start: 16px; }
+.arch-heading { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-block-end: 8px; }
+.arch-heading > * { margin: 0; }
+.arch-panel, .arch-review, .arch-run { padding: clamp(18px, 3vw, 28px); margin-block: 24px; border: 1px solid var(--v2-border); border-radius: var(--v2-radius-hero); background: var(--v2-surface); min-width: 0; }
+.arch-review > section { margin-block: 24px; }
+.arch-review :is(ul, ol) { padding-inline-start: 1.4rem; }
+.arch-review li { margin-block: 6px; }
+.arch-error p { margin: 0; }
+.arch-error .v2-button { margin-block-start: 12px; }
+.arch-warnings { margin-block: 20px; padding-inline-start: 2rem; }
+.arch-page .v2-notice, .arch-studio .v2-notice { margin-block: 16px; }
+.arch-page .v2-notice p, .arch-studio .v2-notice p { margin-block: 0; }
+
+/* Forms */
+.arch-form { display: grid; gap: 18px; min-width: 0; }
+.arch-form > .v2-button { justify-self: start; }
+.arch-field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.arch-field label, .arch-short { font-size: .9rem; font-weight: 600; }
+.arch-field :is(input, select, textarea), .arch-short input { width: 100%; box-sizing: border-box; font-size: 1rem; }
+.arch-field textarea { resize: vertical; line-height: 1.6; }
+.arch-code-input { font-family: var(--v2-font-code) !important; }
+.arch-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 16px; }
+.arch-form fieldset, .arch-block fieldset, .arch-suggestion fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.arch-checks { display: grid; gap: 4px; }
+.arch-checks legend { font-size: .9rem; font-weight: 600; margin-block-end: 4px; }
+.arch-checks label, .arch-choice { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding-block: 10px; box-sizing: border-box; line-height: 1.5; cursor: pointer; }
+.arch-checks input, .arch-choice input { flex-shrink: 0; width: 20px; height: 20px; margin: 2px 0 0; }
+.arch-editor fieldset { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--v2-border); border-radius: var(--v2-radius-card); }
+.arch-editor legend { padding-inline: 8px; font-weight: 600; }
+.arch-editor fieldset > .v2-button { justify-self: start; }
+.arch-edit-units { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.arch-choice-edit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.arch-choice-edit input:first-child { width: 20px; height: 20px; }
+
+/* Programme outline and lesson list */
+.arch-module h4 { margin-block: 18px 4px; font-size: .95rem; color: var(--v2-text-muted); }
+.arch-outline summary { cursor: pointer; padding-block: 8px; min-height: 28px; }
+.arch-outline summary small { display: block; }
+.arch-outline li[data-new] { border-inline-start: 3px solid var(--v2-success); padding-inline-start: 12px; }
+.arch-units, .arch-drafts, .arch-import-report { list-style: none; margin: 0; padding: 0; }
+.arch-units > li { display: flex; gap: 20px; align-items: flex-start; justify-content: space-between; padding-block: 20px; border-block-start: 1px solid var(--v2-border); }
+.arch-units > li > div:first-child { min-width: 0; }
+.arch-units p { margin-block: 4px; }
+.arch-units .arch-actions { flex-shrink: 0; margin: 0; justify-content: flex-end; }
+.arch-unit-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--v2-text-muted); font-size: .9rem; }
+.arch-unit-status { display: inline-flex; gap: 6px; align-items: center; }
+.arch-unit-status[data-status="completed"] { color: var(--v2-success); }
+.arch-unit-status[data-status="ready"] { color: var(--v2-link); }
+.arch-unit-status[data-status="generating"] { color: var(--v2-info); }
+.arch-unit-status[data-status="error"] { color: var(--v2-danger); }
+.arch-drafts li, .arch-import-report > li { padding-block: 12px; border-block-end: 1px solid var(--v2-border); }
+.arch-drafts small, .arch-import-report small { display: block; }
+.arch-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.arch-card { display: grid; gap: 10px; align-content: start; padding: 20px; border: 1px solid var(--v2-border); border-radius: var(--v2-radius-card); background: var(--v2-surface); }
+.arch-card :is(h3, p) { margin: 0; }
+.arch-card progress, .arch-progress progress { width: 100%; }
+.arch-card .v2-button { justify-self: start; }
+.arch-progress { display: grid; gap: 6px; font-size: .9rem; color: var(--v2-text-muted); }
+.arch-footer { margin-block-start: 40px; }
+
+/* Agent run: real persisted steps */
+.arch-run header { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
+.arch-run header h2 { flex: 1 1 100%; }
+.arch-run header p { margin: 0; }
+.arch-steps { margin: 16px 0; padding: 0; list-style: none; }
+.arch-steps li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding-block: 9px; border-block-start: 1px solid var(--v2-border); }
+.arch-steps li[data-state="active"] span { color: var(--v2-info); }
+.arch-steps li[data-state="corrected"] small { color: var(--v2-warning); }
+.arch-sources ul { margin: 0; padding: 0; list-style: none; }
+.arch-sources li { padding-block: 6px; }
+.arch-sources small { display: block; }
+.arch-sources a svg { margin-inline-start: 6px; vertical-align: -2px; }
+
+/* Lesson workspace */
+.arch-workspace { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 48px; align-items: start; }
+.arch-outline-nav { position: sticky; top: calc(var(--v2-header-height) + 16px); max-height: calc(100svh - var(--v2-header-height) - 32px); overflow-y: auto; }
+.arch-outline-nav summary { min-height: 44px; font-weight: 600; cursor: pointer; }
+.arch-outline-nav ol { margin: 0; padding-inline-start: 1.5rem; }
+.arch-outline-nav li { padding-block: 8px; font-size: .9rem; line-height: 1.45; }
+.arch-page .arch-outline-nav a[aria-current] { color: var(--v2-text); font-weight: 600; text-decoration: none; }
+.arch-outline-nav .arch-unit-status { display: flex; font-size: .8125rem; }
+.arch-lesson { min-width: 0; max-width: 780px; }
+.arch-objectives { padding-inline-start: 1.3rem; color: var(--v2-text-muted); }
+.arch-block { padding-block: 28px; scroll-margin-top: calc(var(--v2-header-height) + 16px); }
+.arch-block--explanation p, .arch-block--feedback p { font-size: var(--v2-type-reading); line-height: 1.75; }
+.arch-block--code_example { padding-block: 0 12px; }
+.arch-block--quiz, .arch-block--practice { margin-block: 12px; padding: clamp(18px, 3vw, 26px); border: 1px solid var(--v2-border); border-radius: var(--v2-radius-card); background: var(--v2-surface); }
+.arch-block-kind { margin: 0 0 6px; color: var(--v2-text-muted); font-size: .875rem; }
+.arch-quiz legend, .arch-practice legend { padding: 0; font-weight: 600; line-height: 1.55; margin-block-end: 8px; }
+.arch-short { display: grid; gap: 6px; max-width: 360px; }
+.arch-practice ol { margin: 0; padding-inline-start: 1.4rem; }
+.arch-inline-code { padding: 1px 5px; border-radius: 4px; background: var(--v2-canvas); font: 400 .92em/1.4 var(--v2-font-code); overflow-wrap: anywhere; }
+.arch-code { margin: 0; }
+.arch-code pre { margin: 0; padding: 18px; overflow-x: auto; border: 1px solid var(--v2-border); border-radius: var(--v2-radius-control); background: var(--v2-canvas); }
+.arch-code code { font: 400 .9375rem/1.65 var(--v2-font-code); white-space: pre; }
+.arch-code figcaption { margin-block-start: 6px; color: var(--v2-text-muted); font-size: .8125rem; }
+.arch-complete { margin-block: 32px; }
+.arch-complete .v2-button { margin-block-start: 8px; }
+.arch-tutor { margin-block-start: 40px; padding-block-start: 28px; border-block-start: 1px solid var(--v2-control-border); }
+.arch-tutor h2 { scroll-margin-top: calc(var(--v2-header-height) + 16px); }
+.arch-suggestion { margin-block: 20px; padding-inline-start: 18px; border-inline-start: 3px solid var(--v2-accent); }
+.arch-tutor .arch-form { margin-block-start: 24px; }
+.arch-draft-lesson .arch-block { padding-block: 16px; }
+.arch-draft-lesson :is(.arch-block--quiz, .arch-block--practice) { padding: 18px; background: var(--v2-canvas); }
+.arch-keys summary { min-height: 44px; font-weight: 600; cursor: pointer; }
+
+/* Home page goal */
+.arch-goal { max-width: var(--v2-content-max); margin: 0 auto; padding-block: 32px 48px; box-sizing: border-box; }
+.arch-goal h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin-block: 0 16px; }
+.arch-goal form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; max-width: 760px; }
+.arch-goal input { min-height: 52px; font-size: 1.05rem; }
+.arch-goal-result { margin-block-start: 20px; }
+.arch-goal-result h3 { font-size: 1.05rem; }
+.arch-goal-result ul { list-style: none; padding: 0; margin: 0 0 16px; }
+.arch-goal-result li a, .arch-goal-result p a, .arch-profile > p a { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; color: var(--v2-link); text-decoration: underline; text-underline-offset: 4px; }
+.arch-profile { margin-block: 32px; }
+
+@media (max-width: 900px) {
+  .arch-workspace { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .arch-outline-nav { position: static; max-height: 260px; border-block-end: 1px solid var(--v2-border); }
+}
+@media (max-width: 620px) {
+  .arch-units > li { flex-direction: column; gap: 12px; }
+  .arch-units .arch-actions { justify-content: flex-start; }
+  .arch-goal form { grid-template-columns: minmax(0, 1fr); }
+}
+.arch-practice .arch-field { margin-block-start: 20px; }

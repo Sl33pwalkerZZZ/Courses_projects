@@ -6,7 +6,8 @@
 заявки на публикацию. Интерфейс: русский, казахский и английский, светлая/тёмная
 темы Obsidian / Frost / Aqua.
 
-Это checkpoint существующего LMS и **изолированного read-only A1 Agent Core pilot**.
+Это checkpoint существующего LMS, **изолированного read-only A1 Agent Core pilot** и
+**Course Generator MVP** (личные программы и черновики курсов с ИИ, только по явному включению).
 Это не объявление production readiness. Course 10 остаётся черновиком; публикация,
 сертификаты и deployment требуют отдельных решений владельца.
 
@@ -59,6 +60,53 @@ Private/public media roots разделены; production ingress должен �
 чистый clone не содержит локального учебного каталога или пользовательских данных.
 Канонические JSON/импортеры — исходники, а не автоматически применяемые миграции.
 
+## Course Generator MVP
+
+Запускается отдельно от обычной LMS, на своей БД. Состояние и доказательства:
+[журнал исполнения](docs/architecture/COURSE_GENERATOR_MVP_EXECUTION.md).
+
+- **Студент** (`/learn`): цель → готовые курсы из каталога → личная программа по источникам → правка и
+  подтверждение → занятия с вопросами и практикой → Tutor.
+- **Преподаватель** (`/instructor/ai`): тема, аудитория, число занятий → программа → полные черновики →
+  правка → перенос в Studio как обычный неопубликованный курс.
+- Агент не публикует курсы, не ставит оценок, не выдаёт сертификаты и не видит файлы, экран или видео.
+
+### Три способа запуска
+
+| Что нужно | Linux, macOS, Git Bash | Windows PowerShell |
+|---|---|---|
+| Обычная LMS | `./run.sh` | `.\run.ps1` |
+| MVP без языковой модели (MOCK) | `./run.sh mvp` | `.\run.ps1 mvp` |
+| MVP с настоящей моделью (LIVE) | `./run.sh mvp --live` | `.\run.ps1 mvp --live` |
+
+После установки из раздела «Запуск из чистого clone» сначала быстрая проверка, затем запуск:
+
+```bash
+./run.sh mvp check     # короткий сценарий целиком, без сети и расходов
+./run.sh mvp           # http://127.0.0.1:5291/, остановка: Ctrl+C
+./run.sh mvp status    # что запущено и сколько потрачено
+./run.sh mvp stop      # остановка из другого терминала
+```
+
+Пользователи: `demo_student` и `demo_instructor`. Пароль создаётся при первом запуске и лежит только в
+`~/.ai-courses-mvp/demo-config.json`. Другой каталог: `--root <путь вне репозитория>`.
+Если Windows не разрешает `run.ps1`: `powershell -ExecutionPolicy Bypass -File run.ps1 mvp`.
+
+**MOCK** собирает занятия по правилам из проверенных конспектов (темы: Python и Blender). Он показывает работу
+системы, но не качество модели.
+
+**LIVE** тратит деньги, поэтому требует явного лимита. Ключи `GROQ_API_KEY` и, для веб-поиска,
+`TAVILY_API_KEY` хранятся в локальном `.env`:
+
+```bash
+./run.sh mvp authorize --name "Иванов, 24.12.2026" --usd 1 --requests 60 --web-search
+./run.sh mvp --live
+```
+
+При исчерпании суммы или числа запросов новые запросы блокируются.
+LIVE проверен 23.12.2026 на малой выборке без веб-поиска: программа, занятия, Tutor и курс из 2 занятий
+(53 запроса, $0.04). Результаты и ограничения — в журнале исполнения.
+
 ## A1: что существует, а что только запланировано
 
 `/agents` — authenticated Agent Activity. Backend подключается **только opt-in**
@@ -89,12 +137,13 @@ Private/public media roots разделены; production ingress должен �
 один 403 с неизвестным фактическим usage, полный резерв которого сохранён.
 Нынешний воспроизводимый **MOCK demo** использует детерминированный provider,
 реальные API/worker/tools/SQLite/events, но **не Groq** и не доказывает качество модели.
-A2 personal course generation, A3 learning engine, A4 adaptive Tutor и A5–A10
-остаются планом: [единый roadmap](docs/project-memory/ROADMAP.md).
+Минимальные версии A2–A7 теперь есть в Course Generator MVP; полный объём A2–A10
+остаётся планом: [единый roadmap](docs/project-memory/ROADMAP.md).
 
 ## Запуск из чистого clone
 
-Нужны Git, Python 3.13 с venv, Node 24 и npm. Системные шрифтовые тесты используют
+Нужны Git, Python 3.13 с venv (MVP проверен и на 3.12), Node 24 и npm.
+На Windows вместо `.venv/bin/python` используйте `.venv\Scripts\python.exe`. Системные шрифтовые тесты используют
 `fc-query` (fontconfig). Ниже установка исходников, не импорт production данных:
 
 ```bash
@@ -112,7 +161,7 @@ cd ..
 
 ### Обычный локальный LMS и `run.sh`
 
-Скрипт **только** активирует существующий `.venv`, запускает Django runserver и
+Без аргументов скрипт **только** активирует существующий `.venv`, запускает Django runserver и
 `npm run dev`, ждёт процессы и завершает свои jobs при выходе. Он **не** устанавливает
 зависимости, не применяет миграции, не импортирует курсы, не запускает agent worker,
 не настраивает API и не является production supervisor.
@@ -150,6 +199,8 @@ CORS/CSRF origins, абсолютные `SQLITE_PATH`, `DJANGO_MEDIA_ROOT`,
 
 ## Воспроизводимый isolated agent-demo (без расходов)
 
+Это тот же launcher, который вызывает `./run.sh mvp`; ниже прямые команды.
+
 ```bash
 export PATH="/path/to/existing/node/bin:$PATH"  # только если node отсутствует в PATH
 agent_demo_root=$(mktemp -d /tmp/ai-courses-mock-XXXXXX)
@@ -169,11 +220,12 @@ Architect: «Помоги составить план изучения моег�
 Tutor: «Объясни мой первый урок». `demo-error` даёт контролируемую ошибку provider.
 Проверьте cancel сразу после запуска, history, reload и повторный вход.
 Runs не записывают official progress. Ограничения quota сохраняются; `check`
-создаёт два synthetic runs, поэтому не выполнять его многократно в одном root.
+создаёт несколько synthetic runs, поэтому не выполнять его многократно в одном root.
 
 Остановка: Ctrl-C в терминале launcher либо TERM **его** PID. Он завершает только
 свои дочерние web/worker/Vite процессы. Перезапуск: та же команда `start` с тем же
-root. Ничего автоматически не удаляется. После прерванной первоначальной инициализации
+root. Ничего автоматически не удаляется. Каталог, созданный до Course Generator MVP,
+не переиспользуйте: возьмите новый пустой root. После прерванной первоначальной инициализации
 используйте новый пустой root, не пытайтесь сбрасывать частичную БД.
 Network guard — дополнительная защита Python QA, не системная sandbox и не production
 supervisor. Не открывайте demo в общедоступной сети.
@@ -201,6 +253,12 @@ cd ..
 git diff --check
 ```
 
+Тесты Course Generator MVP запускаются со своей конфигурацией в том же окружении:
+
+```bash
+DJANGO_SETTINGS_MODULE=learning.qa_settings .venv/bin/python -B manage.py test learning.tests --noinput
+```
+
 Тесты используют synthetic fixtures и отдельную test SQLite/media. Не подменять эти
 настройки рабочими. Свежие результаты checkpoint и ограничения воспроизводимости:
 [A1_CHECKPOINT_RELEASE](docs/architecture/A1_CHECKPOINT_RELEASE.md).
@@ -217,6 +275,7 @@ data-processing/retention consent, отдельный budget и supervision work
 
 - [Project memory / текущий статус](docs/project-memory/CURRENT_STATE.md)
 - [Roadmap с gates к 28 декабря и далее](docs/project-memory/ROADMAP.md)
+- [Course Generator MVP: журнал исполнения](docs/architecture/COURSE_GENERATOR_MVP_EXECUTION.md)
 - [A0 архитектура](docs/architecture/A0_AI_COURSES_2_ARCHITECTURE.md)
 - [Agent Core contracts](docs/architecture/AGENT_CORE.md)
 - [Learning Protocol](docs/architecture/LEARNING_PROTOCOL_V1.md)

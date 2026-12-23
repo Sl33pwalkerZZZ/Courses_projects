@@ -47,3 +47,8 @@ users.User (author)
 SQLite is the configured local database. The audits intentionally did not include credentials, learner rows, quiz answers, attempts or certificate-holder details in this map. Do not open/copy/reset the local database for routine documentation. For authorized data work, use read-only connections for inspection, verify backups before writes, use isolated test databases, and keep learner information out of output.
 
 The aggregate snapshot in [the course audit](../project-audit/02-course-content-and-database-audit.md) recorded 10 courses, 38 modules, 114 lessons; it also records quiz/assignment counts without answer or learner data. It is a dated local development snapshot, not a production assertion.
+
+## Course Generator MVP — 2026-12-23
+
+Только в изолированных БД MVP: `learning` (источники, программы и их версии, занятия, попытки, подсказки Tutor,
+подтверждения) и `agent_core` (сессии, запуски, события, расход). В рабочей SQLite этих таблиц нет.

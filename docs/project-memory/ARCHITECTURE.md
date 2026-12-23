@@ -73,3 +73,10 @@ This is a source architecture map, not proof that current services are running. 
 ## A1 partial implementation — 2026-12-21
 
 `agent_core/providers`, `feasibility.py`, `live_budget.py` и offline tests созданы после checkpoint `01579c0`. Не подключены в Django INSTALLED_APPS/URLs; нет agent DB entities, worker или UI. Legacy Guide unchanged. Live blocked до full prompt upper-bound/deadline/lock; никакого нового runtime data access. [Фактический scope](../architecture/A1_AGENT_CORE_IMPLEMENTATION.md).
+
+## Course Generator MVP — 2026-12-23
+
+`learning/` — схемы, источники, программы, проверка ответов, инструменты агента, перенос в Studio и API.
+`agent_core/` — очередь, единственный worker, события, лимиты и учёт расхода. Подключаются через
+`config/mvp_runtime.py` и `scripts/agent_demo/`. Frontend: `src/components/learning/`, `src/pages/Learn*.jsx`,
+`src/pages/instructor/CourseGenerator.jsx`. [Журнал](../architecture/COURSE_GENERATOR_MVP_EXECUTION.md).

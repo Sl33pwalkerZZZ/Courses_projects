@@ -53,3 +53,11 @@ Unknown tool/invalid JSON/extra fields; unauthorized course; user A→B; revoked
 stale lease; cancellation; duplicate request; tool timeout/provider failure; budget
 exhaustion; attempted prompt injection; cache headers; safe sanitized event payloads.
 Никакие mutating tests не направлять на рабочую SQLite или реальные аккаунты.
+
+## Course Generator MVP — 2026-12-23
+
+Реализовано и покрыто тестами `learning/tests`: доступ только владельца, роль преподавателя для черновиков курсов,
+закрытые схемы, нераскрытие ключей ответов студенту и Tutor, подтверждение точной версии, один перенос на черновик,
+чтение только разрешённых HTTPS-доменов с проверкой публичного адреса и без перенаправлений, источники как данные,
+а не инструкции, предварительный резерв бюджета, отказ позднего результата после отмены.
+Остаточные риски: качество и фактическая точность модели, один worker, отсутствие независимого security review.

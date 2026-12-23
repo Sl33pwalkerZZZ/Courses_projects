@@ -20,11 +20,11 @@ class GuideUnavailable(Exception):
 
 
 def environment_value(name, default=''):
-    """Environment wins; read only two allowlisted values from local root .env.
+    """Environment wins; read only allowlisted values from local root .env.
 
     No shell execution, interpolation, settings mutation or credential logging.
     """
-    if name not in {'GROQ_API_KEY', 'GROQ_MODEL'}:
+    if name not in {'GROQ_API_KEY', 'GROQ_MODEL', 'TAVILY_API_KEY'}:
         raise ValueError('Unsupported environment name')
     if name in os.environ:
         return os.environ[name].strip()

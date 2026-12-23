@@ -1,0 +1,42 @@
+"""Server-owned bounds and capabilities for every kind of run. Never model-selected."""
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class RunPolicy:
+    profile: str
+    model_calls: int = 8
+    tool_calls: int = 12
+    wall_seconds: int = 300
+    max_output: int = 3500
+    context_bytes: int = 24000
+    tool_result_bytes: int = 9000
+    answer_chars: int = 4000
+    reminders: int = 3           # Text instead of the required submission tool.
+    model_retries: int = 1       # Malformed completion only; every attempt is accounted.
+    rate_limit_waits: int = 3    # HTTP 429 is not billed; the wait is bounded by the wall clock.
+
+    @property
+    def lease_seconds(self):
+        return self.wall_seconds + 30
+
+
+# 'chat' is the unchanged A1 pilot policy; the others belong to the course generator.
+POLICIES = {
+    'chat': RunPolicy('', model_calls=3, tool_calls=4, wall_seconds=60, max_output=600,
+                      context_bytes=6000, tool_result_bytes=4000, model_retries=0, rate_limit_waits=0, reminders=0),
+    'path_plan': RunPolicy('architect'),
+    'path_unit': RunPolicy('architect'),
+    'course_plan': RunPolicy('architect'),
+    'course_unit': RunPolicy('architect'),
+    'tutor_help': RunPolicy('tutor', max_output=2000, wall_seconds=240),
+}
+MAX_EVENTS = 64
+
+# Only these labels may appear in persisted events.
+TOOL_NAMES = frozenset({
+    'unknown', 'search_published_courses', 'read_authorized_lesson_excerpt', 'get_my_learning_context',
+    'get_learning_brief', 'search_sources', 'read_source', 'search_web', 'propose_curriculum',
+    'get_unit_brief', 'submit_unit', 'get_current_unit', 'get_practice_attempt', 'offer_explanation',
+    'offer_practice', 'suggest_review', 'suggest_next_step', 'propose_path_change',
+})

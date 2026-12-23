@@ -232,6 +232,23 @@ class LessonDetailView(StudioView):
         return Response(lesson_data(save_lesson(lesson, dict(data))))
 
 
+def save_quiz(lesson, quiz, data):
+    """Write validated quiz data; the caller owns the transaction and the draft/attempt checks."""
+    questions = data.pop('questions')
+    if quiz is None:
+        quiz = Quiz(lesson=lesson)
+    for key, value in data.items():
+        setattr(quiz, key, value)
+    quiz.full_clean()
+    quiz.save()
+    quiz.questions.all().delete()  # Only an unassessed, unpublished draft may be replaced.
+    for order, question in enumerate(questions, 1):
+        choices = question.pop('choices')
+        saved = QuizQuestion.objects.create(quiz=quiz, order=order, **question)
+        QuizChoice.objects.bulk_create([QuizChoice(question=saved, order=index, **choice) for index, choice in enumerate(choices, 1)])
+    return quiz
+
+
 class LessonQuizView(StudioView):
     def get(self, request, pk):
         lesson = get_object_or_404(Lesson, pk=pk, module__course__in=owned_courses(request.user))
@@ -245,19 +262,7 @@ class LessonQuizView(StudioView):
         if quiz and (quiz.is_published or quiz.attempts.exists()):
             raise ValidationError({'quiz': 'Published quizzes and quizzes with attempts are locked to preserve historical outcomes.'})
         data = validated(QuizWriteSerializer, request.data)
-        questions = data.pop('questions')
-        if quiz is None:
-            quiz = Quiz(lesson=lesson)
-        for key, value in data.items():
-            setattr(quiz, key, value)
-        quiz.full_clean()
-        quiz.save()
-        quiz.questions.all().delete()  # Only an unassessed, unpublished draft may be replaced.
-        for order, question in enumerate(questions, 1):
-            choices = question.pop('choices')
-            saved = QuizQuestion.objects.create(quiz=quiz, order=order, **question)
-            QuizChoice.objects.bulk_create([QuizChoice(question=saved, order=index, **choice) for index, choice in enumerate(choices, 1)])
-        return Response(quiz_data(quiz))
+        return Response(quiz_data(save_quiz(lesson, quiz, dict(data))))
 
 
 class LessonAssignmentsView(StudioView):

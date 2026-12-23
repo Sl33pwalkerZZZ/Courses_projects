@@ -32,6 +32,12 @@ html { scroll-padding-top: calc(var(--v2-header-height) + 16px); }
   .header-preferences { margin-left: auto; }
   .header-menu-toggle { display: inline-flex; }
 }
+/* One more link than the bar fits: the same menu opens earlier. */
+@media (max-width: 1240px) {
+  .site-header--wide .header-nav { display: none; }
+  .site-header--wide .header-preferences { margin-left: auto; }
+  .site-header--wide .header-menu-toggle { display: inline-flex; }
+}
 @media (max-width: 639px) {
   .header-inner { padding: 10px 16px; gap: 8px; }
   .brand { font-size: 20px; gap: 6px; }

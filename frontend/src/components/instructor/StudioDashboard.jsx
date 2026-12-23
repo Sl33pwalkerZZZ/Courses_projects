@@ -1,7 +1,8 @@
 import { motion } from 'motion/react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Plus, FileUp, Library, ClipboardCheck } from 'lucide-react'
+import { ArrowUpRight, Plus, FileUp, Library, ClipboardCheck, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useLearningStatus } from '../../hooks/useLearning'
 import { useReducedMotion } from '../../hooks/useMotionPreferences'
 import Button from '../ui/Button'
 import StudioCourseCollection from './StudioCourseCollection'
@@ -22,8 +23,10 @@ export function StudioEntrance({ children, className = '' }) {
 
 export function StudioPageHeading({ title, description }) {
   const { t } = useTranslation()
+  const generator = useLearningStatus() === 'available'
   return <header className="studio-page-heading"><div><p className="studio-overline">{t('studioVisual.workspace')}</p><h2>{title}</h2><p>{description}</p></div>
     <div className="studio-action-group"><Button to="/instructor/courses/new"><Plus size={18} aria-hidden="true" />{t('instructorStudio.newCourse')}</Button>
+      {generator && <Button to="/instructor/ai" variant="secondary"><Sparkles size={18} aria-hidden="true" />{t('architect.studio.create')}</Button>}
       <Button to="/instructor/import" variant="secondary"><FileUp size={18} aria-hidden="true" />{t('instructorStudio.import')}</Button></div></header>
 }
 

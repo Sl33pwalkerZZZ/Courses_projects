@@ -1,0 +1,346 @@
+"""Scoped tools for the Course Architect and the Tutor.
+
+The model chooses which tools to call and in which order. The server owns the actor, the plan
+and unit in scope, prerequisites (catalog and source research), schemas and every write.
+"""
+import re
+
+from django.conf import settings
+
+from agent_core.feasibility import ProofError, definition
+from agent_core.policy import POLICIES
+from agent_core.registry import execute as execute_lms, rank_courses
+from agent_core.runner import ToolRejected
+from agent_core.state import event_locked, fenced
+from studio.permissions import instructor
+
+from . import engine, plans, sources, web
+from .models import LearningBlockAttempt, LearningPlan, PlanUnit, RunSource, TutorSuggestion
+from .protocol import (BLOCK, CURRICULUM, UNIT, UNIT_OUTLINE, ProtocolError, block_content, check, curriculum_content,
+                       integer, obj, plain, text, unit_content)
+
+LANGUAGE_NAMES = {'ru': 'Russian', 'kk': 'Kazakh', 'en': 'English'}
+COMMON = ('You design learning for the AI Courses platform. Work only through the provided tools and choose them '
+          'yourself according to what you still need to know. Cite only source_id values returned by tools; never invent '
+          'sources, links or facts. When a tool returns an error, fix exactly the listed problems and call it again. '
+          'Never put course or source identifiers into learner-facing text. In a curriculum, "questions" are only clarifying '
+          'questions to the person who made the request (for example the program version), never quiz questions. ')
+SYSTEM = {
+    'path_plan': COMMON + 'Goal: propose a realistic personal curriculum. Check the published catalog first, research sources, '
+        'then call propose_curriculum once; a curriculum written as text is lost. Units go from simple to complex, fit the daily time, have measurable objectives and '
+        'alternate quizzes, exercises and projects. For software skills put a question about the program version in "questions" '
+        'when it matters. If research finds nothing suitable, do not guess: answer briefly that sources are insufficient.',
+    'course_plan': COMMON + 'Goal: propose the outline of a course an instructor will review. Respect the audience, goals, exact '
+        'number of lessons and lesson duration from the brief. Group lessons into modules with the "module" field. Check the '
+        'catalog and sources, then call propose_curriculum once; a curriculum written as text is lost.',
+    'unit': COMMON + 'Goal: write one complete lesson, not an outline. Read the unit brief and its sources, then call submit_unit '
+        'once with: explanations in your own words that really teach the topic (500+ characters in total), a worked example, '
+        'checks of understanding and step-by-step practice. Give every block a short title. Fill the unit time: normally 3-5 '
+        'explanation blocks that cover every objective with reasons and typical mistakes, 1-2 code examples, 2-3 quizzes. Every quiz needs an explanation and an "evidence" sentence copied '
+        'verbatim from a source you read or from your own explanation. Code is shown, never executed.',
+    'tutor_help': 'You are a personal tutor. Look at the actual situation with the tools before acting, then choose the action that '
+        'fits it: after a wrong answer explain the misconception and offer a different exercise; after repeated mistakes suggest '
+        'a review or propose a path change; after success suggest the next step; for free practice give preliminary feedback on '
+        'what the student wrote. Never state the answer to an unsolved question: explain the idea on a different example and invite '
+        'another try. Never grade and never claim to have seen '
+        'files, screenshots or videos. Save help with the offer_/suggest_ tools, then finish with one short sentence. ',
+}
+QUERY = {'query': text(160, 2)}
+
+
+def tool(name, description, properties, required=None):
+    schema = obj(properties, required)
+    return name, {'definition': definition(name, description, schema['properties'], schema['required']), 'schema': schema}
+
+
+SPECS = dict([
+    tool('search_published_courses', 'Search the published course catalog by topic.', QUERY),
+    tool('get_my_learning_context', 'List courses the user is enrolled in.', {}),
+    tool('get_learning_brief', 'Read the confirmed request: goal, level, language, time and limits.', {}),
+    tool('search_sources', 'Search permitted learning sources by topic. Returns source_id values.',
+         {**QUERY, 'limit': integer(1, 12)}, ['query']),
+    tool('read_source', 'Read a found source. Only read sources may be cited in a lesson.', {'source_id': text(40)}),
+    tool('search_web', 'Search approved public documentation sites when permitted sources are not enough.', QUERY),
+    tool('propose_curriculum', 'Save the curriculum proposal for the user to review. Final action.', CURRICULUM['properties'],
+         CURRICULUM['required']),
+    tool('get_unit_brief', 'Read the unit to prepare, neighbouring units and suggested sources.', {}),
+    tool('submit_unit', 'Save the finished lesson. Final action.', UNIT['properties'], UNIT['required']),
+    tool('get_current_unit', 'Read the lesson the student is studying, without answer keys.', {}),
+    tool('get_practice_attempt', 'Read the student attempt that needs help and how often it failed.', {}),
+    tool('offer_explanation', 'Show the student an explanation, another example or feedback on free practice.',
+         {'kind': text(12, enum=['explanation', 'example', 'feedback']), 'title': text(160, 3), 'text': text(3000, 40),
+          'code': text(2000, 0)}, ['kind', 'title', 'text']),
+    tool('offer_practice', 'Offer one additional quiz question with a verifiable key.', {'question': BLOCK}),
+    tool('suggest_review', 'Suggest returning to an earlier or current unit.', {'unit_key': text(8), 'reason': text(600, 10)}),
+    tool('suggest_next_step', 'Suggest how to continue after success.', {'text': text(600, 10)}),
+    tool('propose_path_change', 'Propose inserting one unit after an existing one. The student must confirm it.',
+         {'after_unit_key': text(8), 'unit': UNIT_OUTLINE, 'reason': text(600, 10)}),
+])
+RESEARCH = ['search_sources', 'read_source', 'search_web']
+TOOLSETS = {
+    'path_plan': ['get_learning_brief', 'search_published_courses', 'get_my_learning_context', *RESEARCH, 'propose_curriculum'],
+    'course_plan': ['get_learning_brief', 'search_published_courses', *RESEARCH, 'propose_curriculum'],
+    'path_unit': ['get_unit_brief', *RESEARCH, 'submit_unit'],
+    'course_unit': ['get_unit_brief', *RESEARCH, 'submit_unit'],
+    'tutor_help': ['get_current_unit', 'get_practice_attempt', 'search_sources', 'read_source', 'offer_explanation',
+                   'offer_practice', 'suggest_review', 'suggest_next_step', 'propose_path_change'],
+}
+
+
+MARKERS = re.compile(r'[ \u00a0]?【[^】]{0,80}】|[\u200b\u2060\ufeff]')
+
+
+def clean(value):
+    """Remove citation markers and invisible characters some models add to texts; sources have their own field."""
+    if isinstance(value, str):
+        return MARKERS.sub('', value)
+    if isinstance(value, dict):
+        return {k: clean(v) for k, v in value.items()}
+    return [clean(v) for v in value] if isinstance(value, list) else value
+
+
+class LearningTask:
+    def __init__(self, run, plan, unit, attempt, *, external, origin):
+        self.run, self.plan, self.unit, self.attempt = run, plan, unit, attempt
+        self.actor, self.external, self.origin = run.owner, external, origin
+        self.policy = POLICIES[run.task]
+        self.kinds = tuple(plan.brief.get('sources') or sources.KINDS)
+        self.searcher = web.configured_search() if external and 'web' in self.kinds else None
+        names = [n for n in TOOLSETS[run.task]
+                 if (n != 'search_web' or self.searcher) and (n != 'get_practice_attempt' or attempt)]
+        self.names = frozenset(names)
+        self.definitions = [SPECS[n]['definition'] for n in names]
+        key = 'unit' if run.task.endswith('_unit') else run.task
+        self.system = SYSTEM[key] + f' Write all learner-facing text in {LANGUAGE_NAMES[plan.language]}.'
+        self.message = run.goal
+        self.final = None
+        self.catalog = None      # Set by the catalog tool; a plan cannot be proposed without it.
+        self.researched = False
+        self.found = set()       # Source IDs the tools really returned in this run.
+        self.web_calls = 0
+        self.offers = self.leaks = 0
+        self.acted = False       # The Tutor saved at least one action.
+        self.reminded = False    # One reminder to read the sources; after that, to submit.
+
+    # -- dispatch ------------------------------------------------------------------------------
+    def execute(self, name, arguments):
+        if name not in self.names:
+            raise ProofError('tool_denied')
+        self.authorize()
+        arguments = clean(arguments)
+        errors = check(SPECS[name]['schema'], arguments)
+        if errors:
+            raise ToolRejected('schema_invalid', errors)
+        try:
+            result = getattr(self, name)(**arguments)
+        except ProtocolError as error:
+            raise ToolRejected(error.code, error.details) from None
+        if len(str(result).encode()) > self.policy.tool_result_bytes * 2:
+            raise ProofError('tool_result_limit')
+        return result
+
+    def authorize(self):
+        """Role, activity and plan ownership may change while a run is in progress."""
+        self.actor.refresh_from_db(fields=['is_active', 'role'])
+        self.plan.refresh_from_db()
+        if (not self.actor.is_active or self.plan.owner_id != self.actor.pk or self.plan.status == 'archived'
+                or (self.plan.kind == 'course' and not instructor(self.actor))):
+            raise ProofError('agent_access_denied')
+
+    def result(self):
+        return self.final
+
+    def unfinished(self):
+        """(tool to require, reminder) before a plain text answer may end the run; None when nothing is missing."""
+        if self.run.task == 'tutor_help':
+            name = None if self.acted else 'required'
+        elif self.run.task.endswith('_unit'):
+            unread = self.unit.outline.get('source_ids') and not sources.excerpts_for(self.run)
+            name = 'read_source' if unread and not self.reminded else 'submit_unit'
+            self.reminded = True
+        else:  # Without a single source an honest refusal is the right end.
+            name = 'propose_curriculum' if self.found or not self.researched else None
+        if name is None:
+            return None
+        action = {'required': 'one of the offer_, suggest_ or propose_ tools',
+                  'read_source': 'read_source for the sources of this unit, then submit_unit'}.get(name, name)
+        return name, (f'Nothing has been saved: text answers are discarded. Call {action} now with the complete '
+                      'result in its arguments, not as text.')
+
+    def save(self, write, *, event='artifact.saved'):
+        """Fenced domain write: a cancelled, expired or replaced worker changes nothing."""
+        with fenced(self.run.pk, self.run.lease) as run:
+            value = write()
+            event_locked(run, event)
+            return value
+
+    # -- research ------------------------------------------------------------------------------
+    def search_published_courses(self, query):
+        rows = rank_courses(query)[:5]
+        known = {r['id'] for r in self.catalog or []}
+        self.catalog = (self.catalog or []) + [r for r in rows if r['id'] not in known]
+        return [{'course_id': r['id'], 'title': r['title'], 'level': r['level']} for r in rows]
+
+    def get_my_learning_context(self):
+        return execute_lms(self.actor, 'architect', 'get_my_learning_context', {})
+
+    def get_learning_brief(self):
+        data = {'goal': self.plan.goal, 'level': self.plan.level, 'language': self.plan.language, **self.plan.brief}
+        data['minutes_per_day' if self.plan.kind == 'personal' else 'minutes_per_lesson'] = self.plan.minutes
+        return data
+
+    def search_sources(self, query, limit=8):
+        self.researched = True
+        rows = sources.search(self.actor, query, external=self.external, limit=limit, kinds=self.kinds)
+        for source in sources.Source.objects.filter(pk__in=[r['source_id'] for r in rows]):
+            sources.record(self.run, source)
+        self.found |= {r['source_id'] for r in rows}
+        return rows
+
+    def read_source(self, source_id):
+        source, fragments, templates = sources.read(self.actor, source_id, external=self.external, kinds=self.kinds)
+        if source is None:
+            raise ToolRejected('not_available', [f'{source_id}: not found, not permitted or could not be read'])
+        body = '\n'.join(f['text'] + '\n' + f.get('code', '') for f in fragments)
+        sources.record(self.run, source, excerpt=body)
+        self.found |= {source.pk}
+        return {**sources.describe(source), 'fragments': fragments,
+                **({'question_templates': templates} if templates else {})}
+
+    def search_web(self, query):
+        self.researched = True
+        self.web_calls += 1
+        if self.web_calls > getattr(settings, 'LEARNING_WEB_CALLS_PER_RUN', 2):
+            raise ToolRejected('limit_reached', ['web search limit for this run reached'])
+        try:
+            rows = self.searcher.search(query)
+        except web.WebError as error:
+            raise ToolRejected('not_available', [str(error)]) from None
+        found = sources.register_web(self.actor, rows)
+        for source in found:
+            sources.record(self.run, source)
+        self.found |= {s.pk for s in found}
+        return [{**sources.describe(s), 'snippet': r['snippet'][:300]} for s, r in zip(found, rows)]
+
+    # -- architect -----------------------------------------------------------------------------
+    def propose_curriculum(self, **submission):
+        if self.catalog is None:
+            raise ToolRejected('catalog_required', ['call search_published_courses before proposing a curriculum'])
+        if not self.researched:
+            raise ToolRejected('research_required', ['call search_sources before proposing a curriculum'])
+        content = curriculum_content(plain(submission), known_sources=self.found,
+                                     expected_units=self.plan.brief.get('lessons'))
+        if not any(u['source_ids'] for u in content['units']):
+            content['warnings'] = [*content['warnings'], plans.NO_SOURCES[self.plan.language]][:7]
+        self.save(lambda: plans.propose(self.plan, content, origin=self.origin, run=self.run,
+                                        catalog=[{k: r[k] for k in ('id', 'title', 'slug', 'level')} for r in self.catalog]),
+                  event='approval.requested')
+        self.final = content['title']
+        return {'saved': True}
+
+    def get_unit_brief(self):
+        units = list(self.plan.units.filter(active=True))
+        index = next(i for i, u in enumerate(units) if u.pk == self.unit.pk)
+        near = {'previous': units[index - 1].outline['title'] if index else None,
+                'next': units[index + 1].outline['title'] if index + 1 < len(units) else None}
+        return {'plan': self.plan.title, 'goal': self.plan.goal, 'level': self.plan.level, 'language': self.plan.language,
+                'unit': {k: v for k, v in self.unit.outline.items() if k != 'key'}, 'position': index + 1,
+                'total': len(units), **near, 'audience': self.plan.brief.get('audience', '')}
+
+    def submit_unit(self, **submission):
+        submission.update({k: plain(submission[k]) for k in ('title', 'objectives')},
+                          blocks=[{**b, **({'title': plain(b['title'])} if 'title' in b else {})} for b in submission['blocks']])
+        content, grading = unit_content(submission, excerpts=sources.excerpts_for(self.run))
+        if not content['sources']:
+            content['warnings'] = [*content['warnings'], plans.NO_SOURCES[self.plan.language]][:7]
+        self.save(lambda: plans.save_unit(self.unit, content, grading, origin=self.origin, run=self.run))
+        self.final = content['title']
+        return {'saved': True}
+
+    # -- tutor ---------------------------------------------------------------------------------
+    def get_current_unit(self):
+        content = self.unit.current.content
+        blocks = [{k: v for k, v in b.items() if k in ('id', 'type', 'title', 'text', 'code', 'steps')} for b in content['blocks']]
+        size, kept = 0, []
+        for block in blocks:
+            size += len(str(block))
+            if size > 5000:
+                break
+            kept.append(block)
+        return {'title': content['title'], 'objectives': content['objectives'], 'sources': content['sources'], 'blocks': kept,
+                'progress': engine.progress(self.unit),
+                'units': [{'key': u.key, 'title': u.outline['title']} for u in self.plan.units.filter(active=True)]}
+
+    def get_practice_attempt(self):
+        return engine.attempt_for_tutor(self.attempt)
+
+    def _suggest(self, kind, content, grading=None):
+        self.offers += 1
+        if self.offers > 3:
+            raise ToolRejected('limit_reached', ['three suggestions per run at most; finish now'])
+        self.save(lambda: TutorSuggestion.objects.create(
+            session=self.unit.session, run=self.run, attempt=self.attempt, kind=kind, origin=self.origin,
+            content=content, grading=grading or {}))
+        self.acted = True
+        return {'saved': True}
+
+    def _material(self):
+        lesson = [part for b in self.unit.current.content['blocks'] for part in (b['title'], b['text'], b.get('code', ''))]
+        return '\n'.join([*lesson, *sources.excerpts_for(self.run).values()])
+
+    def offer_explanation(self, kind, title, text, code=''):
+        if self.leaks < 2 and engine.reveals_answer(self.attempt, f'{title}\n{text}\n{code}', material=self._material()):
+            self.leaks += 1  # Bounded: a common word may be the key and must not block all help.
+            raise ToolRejected('answer_revealed', ['the student has not solved this question yet: explain the idea on a different '
+                                                   'example, do not say what the correct answer is and let the student try again'])
+        return self._suggest(kind, {'title': title, 'text': text, 'code': code,
+                                    'sources': list(sources.excerpts_for(self.run))})
+
+    def offer_practice(self, question):
+        if question['type'] != 'quiz':
+            raise ToolRejected('schema_invalid', ['question.type must be quiz'])
+        unit_text = '\n'.join(b['text'] + '\n' + b.get('code', '') for b in self.unit.current.content['blocks']
+                              if b['type'] in ('explanation', 'code_example'))
+        public, grading = block_content(question, 'x01', excerpts=sources.excerpts_for(self.run), unit_text=unit_text,
+                                        path='$.question')
+        return self._suggest('practice', {'block': public}, grading)
+
+    def suggest_review(self, unit_key, reason):
+        target = self.plan.units.filter(active=True, key=unit_key).first()
+        if target is None:
+            raise ToolRejected('not_found', ['unknown unit_key'])
+        return self._suggest('review', {'unit_key': target.key, 'title': target.outline['title'], 'text': reason})
+
+    def suggest_next_step(self, text):
+        return self._suggest('next_step', {'text': text})
+
+    def propose_path_change(self, after_unit_key, unit, reason):
+        base = self.plan.revision
+        if base is None or not self.plan.units.filter(active=True, key=after_unit_key).exists():
+            raise ToolRejected('not_found', ['unknown after_unit_key'])
+        content = plans.with_inserted_unit(base.content, after_unit_key, unit, known=self.found)
+        def write():
+            revision = plans.propose(self.plan, content, origin=self.origin, run=self.run, reason=reason)
+            TutorSuggestion.objects.create(session=self.unit.session, run=self.run, attempt=self.attempt, kind='path_change',
+                origin=self.origin, content={'text': reason, 'title': unit['title'], 'revision': revision.number})
+        self.save(write, event='approval.requested')
+        self.acted = True
+        return {'saved': True, 'requires_confirmation': True}
+
+
+def build_task(run, *, external, origin):
+    """Scope comes from the server-written payload and is checked again at execution time."""
+    scope = run.payload
+    plan = LearningPlan.objects.filter(pk=scope.get('plan'), owner=run.owner).first()
+    kind = 'course' if run.task.startswith('course_') else 'personal'
+    unit = PlanUnit.objects.filter(plan=plan, key=scope['unit'], active=True).first() if plan and scope.get('unit') else None
+    attempt = None
+    if scope.get('attempt'):
+        attempt = LearningBlockAttempt.objects.filter(pk=scope['attempt'], session__unit=unit).first() if unit else None
+    if (plan is None or plan.kind != kind or (scope.get('unit') and unit is None) or (scope.get('attempt') and attempt is None)
+            or (run.task == 'tutor_help' and (unit is None or unit.current is None))):
+        raise ProofError('run_scope_invalid')
+    RunSource.objects.filter(run=run).delete()
+    task = LearningTask(run, plan, unit, attempt, external=external, origin=origin)
+    task.authorize()
+    return task

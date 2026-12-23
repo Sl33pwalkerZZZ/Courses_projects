@@ -15,6 +15,9 @@ class AgentRun(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     idempotency_key = models.UUIDField()
     profile = models.CharField(max_length=12)
+    # Server-selected policy and scope. 'chat' is the read-only A1 pilot run.
+    task = models.CharField(max_length=20, default='chat')
+    payload = models.JSONField(default=dict, blank=True)
     goal = models.CharField(max_length=1000)
     status = models.CharField(max_length=12, default='queued')
     result = models.TextField(blank=True)
@@ -46,3 +49,24 @@ class AgentEvent(models.Model):
     class Meta:
         ordering = ['sequence']
         constraints = [models.UniqueConstraint(fields=['run', 'sequence'], name='agent_event_sequence')]
+
+
+class AgentSpend(models.Model):
+    """One durable reservation per MVP inference attempt; the A1 JSON ledger is separate."""
+    run = models.ForeignKey(AgentRun, on_delete=models.SET_NULL, null=True, related_name='spend')
+    authorization = models.CharField(max_length=80)
+    model = models.CharField(max_length=80)
+    status = models.CharField(max_length=12, default='reserved')
+    input_bound = models.PositiveIntegerField()
+    output_bound = models.PositiveIntegerField()
+    cost_bound = models.PositiveBigIntegerField(help_text='nano-USD')
+    input_tokens = models.PositiveIntegerField(null=True)
+    output_tokens = models.PositiveIntegerField(null=True)
+    cost = models.PositiveBigIntegerField(null=True, help_text='nano-USD')
+    error = models.CharField(max_length=64, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(
+            condition=models.Q(status__in=['reserved', 'accounted', 'unknown', 'not_billed']), name='agent_spend_status')]
+        indexes = [models.Index(fields=['authorization', 'status'], name='agent_spend_idx')]

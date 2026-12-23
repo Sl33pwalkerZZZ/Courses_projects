@@ -15,6 +15,9 @@ from agent_core.providers.pricing import verify_pricing
 from agent_core.feasibility import ProofError
 
 
+POSIX_TIMER = hasattr(signal,'setitimer')  # Windows uses the watchdog branch of request_deadline.
+
+
 class SlowDripTests(unittest.TestCase):
     def test_deadline_interrupts_actual_slow_drip_and_restores_handler(self):
         class Handler(BaseHTTPRequestHandler):
@@ -27,7 +30,7 @@ class SlowDripTests(unittest.TestCase):
                 except (BrokenPipeError,ConnectionResetError):pass
         server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
         thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
-        original=signal.getsignal(signal.SIGALRM)
+        original=signal.getsignal(signal.SIGALRM) if POSIX_TIMER else None
         try:
             def transport(request, timeout):
                 return urlopen(f'http://127.0.0.1:{server.server_port}/',timeout=timeout)
@@ -35,8 +38,9 @@ class SlowDripTests(unittest.TestCase):
             with self.assertRaisesRegex(ProviderError,'provider_timeout'):
                 GroqProvider(api_key='synthetic-key',timeout=.15,transport=transport).complete([],[])
             self.assertLess(time.monotonic()-started,1)
-            self.assertIs(signal.getsignal(signal.SIGALRM),original)
-            self.assertEqual(signal.getitimer(signal.ITIMER_REAL),(0.0,0.0))
+            if POSIX_TIMER:
+                self.assertIs(signal.getsignal(signal.SIGALRM),original)
+                self.assertEqual(signal.getitimer(signal.ITIMER_REAL),(0.0,0.0))
         finally:
             server.shutdown();server.server_close();thread.join(2)
 
@@ -48,6 +52,8 @@ class SlowDripTests(unittest.TestCase):
             except ProviderError as e:errors.append(e.code)
         thread=threading.Thread(target=child);thread.start();thread.join(2)
         self.assertEqual(errors,['provider_deadline_unavailable'])
+        if not POSIX_TIMER:
+            return
         signal.setitimer(signal.ITIMER_REAL,5)
         try:
             with self.assertRaisesRegex(ProviderError,'provider_deadline_unavailable'):
@@ -67,6 +73,17 @@ class SlowDripTests(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             with request_deadline(.1):
                 with request_deadline(3):
-                    time.sleep(2)
+                    for _ in range(200):  # Interruptible on every platform.
+                        time.sleep(.01)
         self.assertLess(time.monotonic()-started,.8)
-        self.assertEqual(signal.getitimer(signal.ITIMER_REAL),(0.0,0.0))
+        if POSIX_TIMER:
+            self.assertEqual(signal.getitimer(signal.ITIMER_REAL),(0.0,0.0))
+
+    def test_late_alarm_never_escapes_a_finished_scope(self):
+        for _ in range(30):
+            try:
+                with request_deadline(.002):
+                    time.sleep(.002)
+            except TimeoutError:
+                pass
+        time.sleep(.02)  # A leaked watchdog would raise here.

@@ -48,3 +48,9 @@ Evidence: [technical inventory, AI section](../project-audit/01-technical-invent
 ## A1.1 update — 2026-12-21
 
 Новый provider adapter и synthetic tool-loop проверяются offline; live inference0. Budget input gate fail-closed, tool/chat framing upper bound не подтверждён. Это не внедрённые agents/RAG/Tutor. Existing Groq Guide остаётся прежним; actual account/model availability этой задачей не проверена. [Evidence/limitations](../architecture/A1_PROVIDER_FEASIBILITY.md).
+
+## 2026-12-23 — Course Generator MVP
+
+Модель по умолчанию `openai/gpt-oss-120b` через существующий Groq-адаптер; поиск — Tavily (`learning/web.py`), basic,
+по списку разрешённых доменов. Оба выключены до `./run.sh mvp authorize`. Модель проверена 2026-12-23 на малой
+выборке (53 запроса, $0.0425), поиск не проверялся. Тексты уроков платформы внешней модели не передаются. MOCK — детерминированный алгоритм, не модель.

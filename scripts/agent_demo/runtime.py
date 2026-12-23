@@ -33,12 +33,18 @@ def isolate_network():
 
 
 class MockProvider:
-    def complete(self, messages, tools, *, max_output):
+    label = 'mock'  # Shown as the origin of everything it produces; never presented as live.
+    delay = 0.35
+
+    def complete(self, messages, tools, *, max_output, must_call=None):
         from agent_core.providers.base import Completion, ToolCall, ProviderError
-        time.sleep(0.35)
         goal = messages[1]['content'].lower()
+        time.sleep(4 if 'demo-slow' in goal else self.delay)
         if 'demo-error' in goal:
             raise ProviderError('provider_network')
+        if {'propose_curriculum', 'submit_unit', 'offer_explanation'} & {t['function']['name'] for t in tools}:
+            from scripts.agent_demo.mock_architect import next_step
+            return next_step(messages, tools)
         results = [json.loads(m['content']) for m in messages if m['role'] == 'tool']
         offered = {t['function']['name'] for t in tools}
         if not results:
@@ -53,24 +59,6 @@ class MockProvider:
         text = detail.get('excerpt', '') if isinstance(detail, dict) else 'План: откройте свой синтетический курс и первый урок.'
         return Completion('MOCK — детерминированный ответ, НЕ Groq. ' + text,
                           (), 'stop', 10, 10)
-
-
-class MockBudget:
-    def __init__(self):
-        self.requests = self.tools = 0
-
-    def complete(self, provider, messages, tools, *, max_output, wall_deadline):
-        from agent_core.feasibility import ProofError
-        self.requests += 1
-        if self.requests > 3 or time.monotonic() >= wall_deadline:
-            raise ProofError('budget_requests')
-        return provider.complete(messages, tools, max_output=max_output)
-
-    def tool(self):
-        from agent_core.feasibility import ProofError
-        self.tools += 1
-        if self.tools > 4:
-            raise ProofError('budget_tools')
 
 
 def seed(password):
@@ -92,6 +80,17 @@ def seed(password):
         text_content='MOCK: разделите задачу на цель, исходные данные и проверяемый результат.')
     Lesson.objects.create(module=module, title='Проверка результата', order=2,
         text_content='MOCK: сравните результат с заранее выбранными критериями.')
+    python = Course.objects.create(title='MOCK — Python: первые шаги', slug='mock-python',
+        description='Синтетический курс каталога для проверки рекомендаций.', author=author,
+        direction=direction, is_published=True, enrollment_mode='open')
+    start = Module.objects.create(course=python, title='MOCK — начало', order=1)
+    Lesson.objects.create(module=start, title='Первая программа', order=1,
+        text_content='MOCK: функция print выводит значение на экран.')
     for user in (student, author):
         enrollment = Enrollment.objects.create(student=user, course=course)
         LessonProgress.objects.create(enrollment=enrollment, lesson=first, completed_at=timezone.now())
+
+
+def seed_sources():
+    from learning.sources import load_packs
+    return load_packs()

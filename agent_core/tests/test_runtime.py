@@ -267,10 +267,10 @@ class WorkerTransactionTests(TransactionTestCase):
     def test_duplicate_worker_real_subprocess_lock(self):
         import subprocess,sys
         from django.conf import settings
-        code="""import fcntl,sys
+        code="""import sys
+from agent_core.locks import try_lock
 with open(sys.argv[1],'a') as f:
- try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB); print('acquired')
- except BlockingIOError: print('blocked')
+ print('acquired' if try_lock(f.fileno()) else 'blocked')
 """
         with worker_lock():
             result=subprocess.run([sys.executable,'-B','-c',code,str(settings.AGENT_WORKER_LOCK)],capture_output=True,text=True,timeout=5)

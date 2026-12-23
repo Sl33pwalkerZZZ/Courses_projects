@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next'
 import api, { getAuthSession } from '../api'
 import { useAuthSession } from '../hooks/useAuth'
 import { agentTerminal, watchAgent } from '../utils/agentActivity'
+import { SourceList } from '../components/learning/LearningShared'
+import { runSeconds, runTitle } from '../utils/learning'
 import './AgentActivity.css'
 
 export default function AgentActivity() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const session = useAuthSession()
   const [goal, setGoal] = useState('')
   const [profile, setProfile] = useState('tutor')
@@ -98,7 +100,7 @@ export default function AgentActivity() {
         {historyState === 'ready' && !history.length && <p>{t('agentActivity.empty')}</p>}
         <ul className="agent-history">{history.map(row => <li key={row.id}><button type="button" aria-current={row.id === selected ? 'true' : undefined}
           onClick={() => { if (row.id !== selected) { setRun(row); setEvents([]); setSelected(row.id) } }}>
-          {row.goal}<span>{t(`agentActivity.status.${row.status}`)}</span></button></li>)}</ul>
+          {runTitle(row)}<span>{row.task && row.task !== 'chat' && `${t(`agentActivity.tasks.${row.task}`)} · `}{t(`agentActivity.status.${row.status}`)}</span></button></li>)}</ul>
       </div>
       <div className="agent-execution">
         <h2>{t('agentActivity.timeline')}</h2>
@@ -106,8 +108,12 @@ export default function AgentActivity() {
         {active && <button className="academic-button secondary" disabled={pending || run.cancel_requested} onClick={event => mutate(event, true)}>{t('agentActivity.cancel')}</button>}
         <ol className="agent-timeline" aria-label={t('agentActivity.timeline')}>{events.map(event => <li key={event.sequence}>
           {t(`agentActivity.events.${event.kind}`)}
-          {event.data.tool && <span>{t(`agentActivity.tools.${event.data.tool}`)}</span>}
+          {event.data.tool && <span>{t(`agentActivity.tools.${event.data.tool}`)}{event.kind === 'tool.completed' && event.data.tool.startsWith('search') && ` · ${t('architect.found', { count: event.data.items })}`}</span>}
+          {event.data.code && <span>{t(`architect.corrected.${event.data.code}`, { defaultValue: t('architect.corrected.default') })}</span>}
+          {event.created_at && <time dateTime={event.created_at}>{new Intl.DateTimeFormat(i18n.resolvedLanguage, { timeStyle: 'medium' }).format(new Date(event.created_at))}</time>}
         </li>)}</ol>
+        {events.length > 1 && !active && <p>{t('architect.duration', { count: runSeconds(events) })}</p>}
+        <SourceList sources={run?.sources} title={t('architect.runSources')} />
         {run?.result && <section aria-labelledby="agent-answer"><h2 id="agent-answer">{t('agentActivity.answer')}</h2><p className="agent-answer">{run.result}</p></section>}
         {run?.status === 'failed' && <p role="alert">{t('agentActivity.failed')} <code>{run.error}</code></p>}
       </div>

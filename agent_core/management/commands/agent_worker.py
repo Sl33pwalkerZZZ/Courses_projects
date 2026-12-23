@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import OperationalError
 from agent_core.feasibility import ProofError
+from agent_core.state import recover
 from agent_core.worker import worker_lock, process_one
 
 
@@ -22,6 +23,7 @@ class Command(BaseCommand):
         signal.signal(signal.SIGTERM,stop)
         try:
             with worker_lock():
+                recover()
                 while True:
                     worked=process_one()
                     if options['once']:
