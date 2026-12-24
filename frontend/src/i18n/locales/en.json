@@ -111,7 +111,9 @@
       "none": "No ready course in the catalog matches.",
       "noCatalog": "The catalog has not loaded yet.",
       "signIn": "Sign in to create a personal programme.",
-      "personal": "Create a personal programme"
+      "personal": "Create a personal programme",
+      "offerTitle": "No such course yet. Create it with AI?",
+      "offer": "For “{{goal}}”, AI will build a personal programme with lessons, practice and quizzes."
     },
     "form": {
       "goal": "What do you want to learn?",
@@ -385,7 +387,7 @@
     },
     "runErrors": {
       "default": "The run was interrupted. You can try again.",
-      "iteration_limit": "The generator reached its step limit. Try again.",
+      "iteration_limit": "The model could not produce a result that passes the checks within the allowed steps. Try again.",
       "no_curriculum": "No programme was created.",
       "no_content": "The lesson was not prepared: there were not enough checked sources.",
       "run_cancelled": "You stopped the preparation.",
@@ -394,6 +396,7 @@
       "provider_network": "No connection to the AI provider.",
       "provider_timeout": "The AI provider did not answer in time.",
       "provider_rate_limited": "The AI provider limited the request rate. Try later.",
+      "provider_quota": "The AI provider account has no credit left.",
       "agent_live_disabled": "Paid AI requests are not authorized in this launch.",
       "budget_cost": "The authorized budget is used up.",
       "budget_requests": "The authorized number of requests is used up."

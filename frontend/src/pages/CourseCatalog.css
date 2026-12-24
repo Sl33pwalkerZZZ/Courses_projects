@@ -26,6 +26,10 @@
 .studio-state-icon { display: grid; place-items: center; width: 56px; height: 56px; background: var(--v2-surface-raised); color: var(--v2-accent); border-radius: var(--v2-radius-card); }
 .v2-home .catalog-state h3 { margin: 24px 0 0; color: var(--v2-text); font: 700 24px/32px var(--v2-font-ui); }
 .v2-home .catalog-state p { margin: 16px 0 24px; color: var(--v2-text-muted); font-size: 16px; line-height: 26px; }
+.v2-home .catalog-state p { overflow-wrap: anywhere; }
+.v2-home .catalog-offer { margin-block-end: 12px; }
+.v2-home .catalog-offer p { margin-block: 0 12px; }
+.v2-home .catalog-offer a { color: var(--v2-link); text-decoration: underline; text-underline-offset: 4px; }
 .v2-home .course-skeleton { min-height: 380px; padding: 24px; }
 .studio-skeleton-heading { display: flex; gap: 16px; align-items: center; margin-bottom: 32px; }
 .studio-skeleton-heading i { width: 64px; height: 64px; border-radius: var(--v2-radius-card); background: var(--v2-surface-raised); }

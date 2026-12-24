@@ -10,6 +10,7 @@ from .models import AgentRun
 from .policy import POLICIES
 from .providers.base import ProviderError
 from .providers.groq import GroqProvider, MODEL
+from .providers.openai import MODELS as OPENAI_MODELS, OpenAIProvider
 from .providers.pricing import verify_pricing
 from .runner import run_agent
 from .state import claim, emit, finish
@@ -17,7 +18,7 @@ from .state import claim, emit, finish
 SAFE_ERRORS = {'run_cancelled','lease_lost','tool_denied','tool_arguments','tool_limit',
     'tool_result_limit','iteration_limit','answer_invalid','context_limit','agent_access_denied',
     'provider_timeout','provider_network','provider_auth','provider_denied','provider_protocol',
-    'provider_rate_limited','provider_http','provider_model_unavailable','provider_response_limit',
+    'provider_rate_limited','provider_quota','provider_http','provider_model_unavailable','provider_response_limit',
     'budget_busy','budget_usage_uncertain','budget_cost','budget_output','budget_requests',
     'budget_tools','budget_pricing_unverified','budget_pricing_changed','worker_interrupted',
     'agent_live_disabled','provider_not_configured','provider_bad_request','provider_context_limit','proof_timeout','run_scope_invalid'}
@@ -46,15 +47,20 @@ def live_provider(row):
     if not getattr(settings,'AGENT_LIVE_ENABLED',False):
         raise ProofError('agent_live_disabled')
     from courses.ai_guide import environment_value
-    key=environment_value('GROQ_API_KEY')
     if row.task=='chat':
-        return (GroqProvider(api_key=key,model=environment_value('GROQ_MODEL',MODEL)),
+        return (GroqProvider(api_key=environment_value('GROQ_API_KEY'),model=environment_value('GROQ_MODEL',MODEL)),
                 LiveBudget(settings.AGENT_BUDGET_PATH,pricing_verifier=verify_pricing))
     from .spend import MvpBudget, authorization
     authorization()
     policy=POLICIES[row.task]
-    model=getattr(settings,'AGENT_MVP_MODEL',MODEL)
-    return GroqProvider(api_key=key,model=model,timeout=45,policy=policy),MvpBudget(row,policy)
+    # Curricula and lessons use the stronger generation model; the Tutor chat stays on Groq.
+    model=(getattr(settings,'AGENT_MVP_MODEL',MODEL) if row.task=='tutor_help'
+           else settings.AGENT_GENERATION_MODEL)
+    if model in OPENAI_MODELS:
+        provider=OpenAIProvider(api_key=environment_value('OPENAI_API_KEY'),model=model,policy=policy)
+    else:
+        provider=GroqProvider(api_key=environment_value('GROQ_API_KEY'),model=model,timeout=45,policy=policy)
+    return provider,MvpBudget(row,policy)
 
 
 def process_one(*, provider=None, budget=None):

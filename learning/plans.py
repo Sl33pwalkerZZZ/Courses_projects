@@ -10,6 +10,10 @@ from .models import AgentApproval, LearningPlan, PlanRevision, PlanUnit, UnitVer
 from .protocol import ProtocolError, UNIT_OUTLINE, curriculum_content, digest, require
 
 APPROVAL_DAYS = 7
+QUIZ_DROPPED = {
+    'ru': 'Один или несколько вопросов теста убраны: их ответ не подтверждён текстом занятия.',
+    'kk': 'Тесттің бір немесе бірнеше сұрағы алынып тасталды: жауабы сабақ мәтінімен расталмаған.',
+    'en': 'One or more quiz questions were removed: the lesson text does not prove their answers.'}
 NO_SOURCES = {
     'ru': 'Внешние источники не использованы: проверьте факты самостоятельно.',
     'kk': 'Сыртқы дереккөздер пайдаланылмады: деректерді өзіңіз тексеріңіз.',

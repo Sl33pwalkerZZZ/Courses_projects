@@ -8,12 +8,20 @@ import { useLearningStatus } from '../../hooks/useLearning'
 import { matchCourses } from '../../utils/learning'
 import './architect.css'
 
-// Existing courses are offered first; the goal travels in router state, never in the URL.
-export default function LearningGoal({ courses }) {
+// The goal travels in router state, never in the URL.
+export function GenerateOffer({ goal, variant = 'secondary' }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const authed = useAuth()
   const status = useLearningStatus()
+  if (!authed) return <p>{t('architect.goal.signIn')} <Link to="/login">{t('header.login')}</Link></p>
+  if (status === 'unavailable') return <p className="arch-muted">{t('architect.unavailable')}</p>
+  return <Button variant={variant} onClick={() => navigate('/learn', { state: { goal } })}>{t('architect.goal.personal')}<ArrowUpRight size={16} aria-hidden="true" /></Button>
+}
+
+// Existing courses are offered first.
+export default function LearningGoal({ courses }) {
+  const { t } = useTranslation()
   const [goal, setGoal] = useState('')
   const [asked, setAsked] = useState('')
   const found = asked ? matchCourses(courses, asked) : []
@@ -24,8 +32,6 @@ export default function LearningGoal({ courses }) {
     <div aria-live="polite">{asked && <div className="arch-goal-result">
       {found.length > 0 ? <><h3>{t('architect.readyCourses')}</h3><ul>{found.map(course => <li key={course.id}><Link to={`/courses/${encodeURIComponent(course.slug)}`}>{course.title}<ArrowUpRight size={16} aria-hidden="true" /></Link></li>)}</ul></>
         : <p>{t(courses ? 'architect.goal.none' : 'architect.goal.noCatalog')}</p>}
-      {!authed ? <p>{t('architect.goal.signIn')} <Link to="/login">{t('header.login')}</Link></p>
-        : status === 'unavailable' ? <p className="arch-muted">{t('architect.unavailable')}</p>
-          : <Button variant="secondary" onClick={() => navigate('/learn', { state: { goal: asked } })}>{t('architect.goal.personal')}<ArrowUpRight size={16} aria-hidden="true" /></Button>}
+      <GenerateOffer goal={asked} />
     </div>}</div></section>
 }

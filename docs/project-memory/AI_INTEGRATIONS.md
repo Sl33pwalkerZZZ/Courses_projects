@@ -51,6 +51,6 @@ Evidence: [technical inventory, AI section](../project-audit/01-technical-invent
 
 ## 2026-12-23 — Course Generator MVP
 
-Модель по умолчанию `openai/gpt-oss-120b` через существующий Groq-адаптер; поиск — Tavily (`learning/web.py`), basic,
+Модель по умолчанию `openai/gpt-oss-120b` через существующий Groq-адаптер; поиск — с 2026-12-24 свой индекс документации (`learning/search.py`), Tavily (`learning/web.py`) по переключателю, basic,
 по списку разрешённых доменов. Оба выключены до `./run.sh mvp authorize`. Модель проверена 2026-12-23 на малой
 выборке (53 запроса, $0.0425), поиск не проверялся. Тексты уроков платформы внешней модели не передаются. MOCK — детерминированный алгоритм, не модель.

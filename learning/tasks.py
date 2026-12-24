@@ -17,7 +17,7 @@ from studio.permissions import instructor
 from . import engine, plans, sources, web
 from .models import LearningBlockAttempt, LearningPlan, PlanUnit, RunSource, TutorSuggestion
 from .protocol import (BLOCK, CURRICULUM, UNIT, UNIT_OUTLINE, ProtocolError, block_content, check, curriculum_content,
-                       integer, obj, plain, text, unit_content)
+                       integer, obj, plain, text, tidy, unit_content)
 
 LANGUAGE_NAMES = {'ru': 'Russian', 'kk': 'Kazakh', 'en': 'English'}
 COMMON = ('You design learning for the AI Courses platform. Work only through the provided tools and choose them '
@@ -25,19 +25,26 @@ COMMON = ('You design learning for the AI Courses platform. Work only through th
           'sources, links or facts. When a tool returns an error, fix exactly the listed problems and call it again. '
           'Never put course or source identifiers into learner-facing text. In a curriculum, "questions" are only clarifying '
           'questions to the person who made the request (for example the program version), never quiz questions. ')
+THIN = ('Search the web at most twice. If the sources cover the topic only partly, still propose a curriculum of well-established '
+        'basics, cite the closest sources and state in "warnings" that details must be checked in the official documentation. ')
 SYSTEM = {
     'path_plan': COMMON + 'Goal: propose a realistic personal curriculum. Check the published catalog first, research sources, '
         'then call propose_curriculum once; a curriculum written as text is lost. Units go from simple to complex, fit the daily time, have measurable objectives and '
         'alternate quizzes, exercises and projects. For software skills put a question about the program version in "questions" '
-        'when it matters. If research finds nothing suitable, do not guess: answer briefly that sources are insufficient.',
+        'when it matters. ' + THIN +
+        'Only if the tools returned no source at all, answer briefly that sources are insufficient.',
     'course_plan': COMMON + 'Goal: propose the outline of a course an instructor will review. Respect the audience, goals, exact '
         'number of lessons and lesson duration from the brief. Group lessons into modules with the "module" field. Check the '
-        'catalog and sources, then call propose_curriculum once; a curriculum written as text is lost.',
+        'catalog and sources, then call propose_curriculum once; a curriculum written as text is lost. ' + THIN,
     'unit': COMMON + 'Goal: write one complete lesson, not an outline. Read the unit brief and its sources, then call submit_unit '
         'with explanations in your own words that really teach the topic (500+ characters in total), a worked example, '
-        'checks of understanding and step-by-step practice. Give every block a short title. Fill the unit time: normally 3-5 '
-        'explanation blocks that cover every objective with reasons and typical mistakes, 1-2 code examples, 2-3 quizzes. Every quiz needs an explanation and an "evidence" sentence copied '
-        'verbatim from a source you read or from the text of an explanation block in the same submission. '
+        'checks of understanding and step-by-step practice. Give every block a short title. Only code_example blocks may have "code" and "code_language". Fill the unit time: normally 3-5 '
+        'explanation blocks that cover every objective with reasons and typical mistakes, 1-2 code examples, 2-3 quizzes. '
+        'Practice must be solvable exactly as written: state every starting value, sample input and wording the student needs, '
+        'and for a task with a computable answer give the expected result to compare with. Never leave the student to invent '
+        'missing data; when a question template lacks it, add it. Every quiz needs an explanation and an "evidence" sentence copied '
+        'character by character from the text of an explanation block in the same submission; sources are often in another language, '
+        'so never translate or retell a source as evidence. '
         'If quiz evidence is rejected, copy the supporting sentence from your explanation block (at least 12 '
         'characters) and resubmit the complete corrected unit. Code is shown, never executed.',
     'tutor_help': 'You are a personal tutor. Look at the actual situation with the tools before acting, then choose the action that '
@@ -62,11 +69,16 @@ SPECS = dict([
     tool('search_sources', 'Search permitted learning sources by topic. Returns source_id values.',
          {**QUERY, 'limit': integer(1, 12)}, ['query']),
     tool('read_source', 'Read a found source. Only read sources may be cited in a lesson.', {'source_id': text(40)}),
-    tool('search_web', 'Search approved public documentation sites when permitted sources are not enough.', QUERY),
+    tool('search_web', 'Search official documentation when permitted sources are not enough: Python, Blender, Unity, Unreal Engine, '
+         'Roblox, HTML/CSS/JavaScript; other topics are searched in Wikipedia. Name the program and the topic in English, for '
+         'example "Unity rigidbody collision".', QUERY),
     tool('propose_curriculum', 'Save the curriculum proposal for the user to review. Final action.', CURRICULUM['properties'],
          CURRICULUM['required']),
     tool('get_unit_brief', 'Read the unit to prepare, neighbouring units and suggested sources.', {}),
-    tool('submit_unit', 'Save the finished lesson. Final action.', UNIT['properties'], UNIT['required']),
+    tool('submit_unit', 'Save the finished lesson. Final action. "blocks" must have at least two explanation blocks (the first '
+         'block is one), a quiz and a practice. Fields by type: explanation: title, text. code_example: title, text, code, '
+         'code_language. quiz: the question in "text", question_type, explanation, evidence and either "choices" with correct flags '
+         '(single, multiple) or "answers" up to 120 characters (short). practice: the task in "text" and "steps"; no answers.', UNIT['properties'], UNIT['required']),
     tool('get_current_unit', 'Read the lesson the student is studying, without answer keys.', {}),
     tool('get_practice_attempt', 'Read the student attempt that needs help and how often it failed.', {}),
     tool('offer_explanation', 'Show the student an explanation, another example or feedback on free practice.',
@@ -130,6 +142,8 @@ class LearningTask:
             raise ProofError('tool_denied')
         self.authorize()
         arguments = clean(arguments)
+        if name == 'submit_unit':
+            arguments = tidy(arguments)
         errors = check(SPECS[name]['schema'], arguments)
         if errors:
             raise ToolRejected('schema_invalid', errors)
@@ -168,6 +182,10 @@ class LearningTask:
                   'read_source': 'read_source for the sources of this unit, then submit_unit'}.get(name, name)
         return name, (f'Nothing has been saved: text answers are discarded. Call {action} now with the complete '
                       'result in its arguments, not as text.')
+
+    def can_submit(self):
+        """A curriculum needs the catalog and at least one source; without them an honest refusal may end the run."""
+        return self.run.task.endswith('_unit') or bool(self.catalog is not None and self.found)
 
     def save(self, write, *, event='artifact.saved'):
         """Fenced domain write: a cancelled, expired or replaced worker changes nothing."""
@@ -215,7 +233,7 @@ class LearningTask:
         if not course_test_quotas_disabled(self.run.task) and self.web_calls > getattr(settings, 'LEARNING_WEB_CALLS_PER_RUN', 2):
             raise ToolRejected('limit_reached', ['web search limit for this run reached'])
         try:
-            rows = self.searcher.search(query)
+            rows = self.searcher.search(query, context=f'{self.plan.title} {self.plan.goal}')
         except web.WebError as error:
             raise ToolRejected('not_available', [str(error)]) from None
         found = sources.register_web(self.actor, rows)
@@ -253,6 +271,8 @@ class LearningTask:
         submission.update({k: plain(submission[k]) for k in ('title', 'objectives')},
                           blocks=[{**b, **({'title': plain(b['title'])} if 'title' in b else {})} for b in submission['blocks']])
         content, grading = unit_content(submission, excerpts=sources.excerpts_for(self.run))
+        if self.plan.kind == 'course' and len(content['blocks']) < len(submission['blocks']):
+            content['warnings'] = [*content['warnings'], plans.QUIZ_DROPPED[self.plan.language]][:7]
         if not content['sources']:
             content['warnings'] = [*content['warnings'], plans.NO_SOURCES[self.plan.language]][:7]
         self.save(lambda: plans.save_unit(self.unit, content, grading, origin=self.origin, run=self.run))

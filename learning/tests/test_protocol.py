@@ -2,7 +2,7 @@
 import copy
 import json
 from django.test import SimpleTestCase
-from learning.protocol import ProtocolError, block_content, curriculum_content, to_submission, unit_content
+from learning.protocol import ProtocolError, block_content, curriculum_content, tidy, to_submission, unit_content
 from learning.sources import PACKS
 
 BODY = 'Функция len возвращает длину строки. ' * 3
@@ -24,6 +24,22 @@ class ProtocolTests(SimpleTestCase):
             unit_content(submission, excerpts={'s1': BODY} if excerpts is None else excerpts)
         self.assertEqual(caught.exception.code, code, caught.exception.details)
         return caught.exception.details
+
+    def test_harmless_habits_of_a_model_are_dropped_and_real_mistakes_are_not(self):
+        draft = lesson()
+        draft['blocks'][0].update(question_type='', choices=[], evidence='цитата', source_id='s1', code=None)
+        draft['blocks'][2].update(answers=['3'], steps=[])
+        draft['blocks'][3].update(question_type='short', answers=[])
+        self.refused('schema_invalid', draft)
+        self.assertEqual(tidy(draft), lesson())
+        for index, extra in ((0, {'code': 'print(1)'}), (2, {'answers': ['4']}), (3, {'explanation': 'Текст'}), (0, {'extra': 'x'})):
+            with self.subTest(extra):
+                wrong = lesson()
+                wrong['blocks'][index].update(extra)
+                self.assertEqual(tidy(wrong), wrong)
+                self.refused('schema_invalid', tidy(wrong))
+        for broken in ({}, {'blocks': None}, {'blocks': [None, 5, {'type': None}]}):
+            tidy(broken)
 
     def test_packs_are_complete_and_every_key_is_proved_by_its_source(self):
         packs = [json.loads(p.read_text(encoding='utf-8')) for p in PACKS.glob('*.json')]
@@ -65,6 +81,30 @@ class ProtocolTests(SimpleTestCase):
         value = lesson()
         value['blocks'][2]['choices'].append({'text': '3', 'correct': False})
         self.refused('schema_invalid', value)
+
+    def test_only_an_unproved_question_is_refused_when_a_proved_one_remains(self):
+        value = lesson()
+        value['blocks'].insert(3, {**value['blocks'][2], 'text': 'Что хранит строка?', 'evidence': 'Unity AI creates sprites and textures.'})
+        content, grading = unit_content(value, excerpts={'s1': BODY})
+        self.assertEqual([b['type'] for b in content['blocks']], ['explanation', 'explanation', 'quiz', 'practice'])
+        self.assertEqual(list(grading), ['b03'])
+
+    def test_reworded_quote_becomes_the_sentence_of_the_lesson(self):
+        value = lesson()
+        value['blocks'][2]['evidence'] = 'Функция len возвращает нам длину строк'
+        value['source_ids'] = []
+        _, grading = unit_content(value, excerpts={})
+        self.assertEqual(grading['b03']['evidence'], 'Функция len возвращает длину строки.')
+
+    def test_refusal_offers_sentences_to_copy(self):
+        value = lesson()
+        value['blocks'][2]['evidence'] = 'The len function returns the length'
+        self.assertIn('«Функция len возвращает длину строки.»', self.refused('answer_key_unverified', value)[0])
+
+    def test_question_written_as_a_heading_is_moved(self):
+        value = lesson()
+        value['blocks'][2]['title'] = value['blocks'][2].pop('text')
+        self.assertEqual(tidy(value), lesson())
 
     def test_unread_sources_urls_and_unknown_fields_are_refused(self):
         self.refused('sources_unknown', lesson(), excerpts={})

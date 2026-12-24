@@ -33,9 +33,9 @@ class RunPolicy:
 POLICIES = {
     'chat': RunPolicy('', model_calls=3, tool_calls=4, wall_seconds=60, max_output=600,
                       context_bytes=6000, tool_result_bytes=4000, model_retries=0, rate_limit_waits=0, reminders=0),
-    'path_plan': RunPolicy('architect'),
+    'path_plan': RunPolicy('architect', retry_network=True, submission_tool='propose_curriculum'),
     'path_unit': RunPolicy('architect', retry_network=True, submission_tool='submit_unit'),
-    'course_plan': RunPolicy('architect'),
+    'course_plan': RunPolicy('architect', retry_network=True, submission_tool='propose_curriculum'),
     'course_unit': RunPolicy('architect', retry_network=True, submission_tool='submit_unit'),
     'tutor_help': RunPolicy('tutor', max_output=2000, wall_seconds=240),
 }

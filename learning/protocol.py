@@ -8,6 +8,8 @@ import json
 import re
 import unicodedata
 
+from agent_core.lexical import same, tokens
+
 UNIT_VERSION = 'learning-unit/v1'
 CURRICULUM_VERSION = 'learning-curriculum/v1'
 LANGUAGES = ('ru', 'kk', 'en')
@@ -188,6 +190,33 @@ FIELDS = {  # Fields meaningful for each block type; anything else is refused, n
 }
 
 
+HABIT = {'question_type', 'evidence', 'source_id', 'code_language'}  # Carry no teaching text on their own.
+
+
+def tidy(submission):
+    """Drop what models add to a block by habit: empty fields and labels its type does not use.
+
+    Text, code, steps or choices in a wrong block are kept, so the validator still reports them.
+    """
+    if not isinstance(submission.get('blocks'), list):
+        return submission
+    blocks = []
+    for block in submission['blocks']:
+        if isinstance(block, dict) and block.get('type') in FIELDS:
+            used = FIELDS[block['type']]
+            block = {k: v for k, v in block.items()
+                     if k == 'type' or (v is not None and (k in used or (v not in ('', []) and k not in HABIT)))}
+            if block['type'] == 'quiz' and not block.get('text') and block.get('title'):
+                block['text'] = block.pop('title')  # The question was written as a heading.
+            choices, answers = block.get('choices'), block.get('answers')
+            if block.get('question_type') in ('single', 'multiple') and isinstance(answers, list) and isinstance(choices, list):
+                correct = {str(c.get('text')).strip() for c in choices if isinstance(c, dict) and c.get('correct') is True}
+                if not answers or {str(a).strip() for a in answers} == correct:
+                    del block['answers']  # The same key twice; a contradicting one is still an error.
+        blocks.append(block)
+    return {**submission, 'blocks': blocks}
+
+
 def _quiz_errors(block, path):
     errors, kind = [], block.get('question_type')
     if kind not in QUESTION_TYPES:
@@ -229,6 +258,24 @@ def verify_key(block, excerpts, unit_text):
     return None, None
 
 
+def closest(wanted, unit_text, limit=2):
+    """Lesson sentences ranked by the share of the wanted words they contain: [(share, sentence)]."""
+    words = set(tokens(wanted))
+    rows = []
+    for sentence in re.split(r'(?<=[.!?])\s+|\n+', unit_text):
+        found = set(tokens(sentence))
+        if words and len(found) >= 4 and len(sentence) <= 400:
+            rows.append((sum(any(same(w, f) for f in found) for w in words) / len(words), sentence.strip()))
+    return sorted(rows, key=lambda row: -row[0])[:limit]
+
+
+def exact_quote(block, unit_text):
+    """A slightly reworded quote becomes the real sentence of the lesson; a loose one stays unproved."""
+    evidence = block.get('evidence', '')
+    best = closest(evidence, unit_text, 1) if len(set(tokens(evidence))) >= 4 else []
+    return {**block, 'evidence': best[0][1]} if best and best[0][0] >= 0.8 else block
+
+
 def _shuffled(choices, seed):
     return sorted(choices, key=lambda c: hashlib.sha256((seed + c['text']).encode()).hexdigest())
 
@@ -237,7 +284,7 @@ def block_content(block, block_id, *, excerpts, unit_text, path='$', trusted_aut
     """Return (public, grading or None) for a schema-checked block."""
     kind = block['type']
     extra = {k for k, v in block.items() if v not in ('', [], None)} - FIELDS[kind] - {'type'}
-    errors = [f'{path}.{k}: not used by {kind}' for k in sorted(extra)]
+    errors = [f'{path}.{k}: {kind} has no such field; delete it or move its content to a fitting block' for k in sorted(extra)]
     title, body = block.get('title', '').strip(), block.get('text', '').strip()
     if kind != 'code_example' and kind != 'resource' and not body:
         errors.append(f'{path}.text: required')
@@ -260,8 +307,14 @@ def block_content(block, block_id, *, excerpts, unit_text, path='$', trusted_aut
         if not errors:
             level, source_id = verify_key(block, excerpts, unit_text)
             if level is None and not trusted_author:
+                block = exact_quote(block, unit_text)
+                level, source_id = verify_key(block, excerpts, unit_text)
+            if level is None and not trusted_author:
+                proof = ' '.join([block.get('evidence', ''), block['explanation'], body])
                 raise ProtocolError('answer_key_unverified', [
-                    f'{path}.evidence: quote verbatim the sentence that proves the answer from a source you read or from this lesson'])
+                    f'{path}.evidence: this sentence is not in the lesson. Copy one that proves the answer from your explanation '
+                    'blocks character by character, for example: '
+                    + ' or '.join(f'«{sentence}»' for _, sentence in closest(proof, unit_text))])
             public.update(question_type=block['question_type'], verification=level or 'author')
             grading = {'type': block['question_type'], 'explanation': block['explanation'].strip(),
                        'evidence': block.get('evidence', '').strip(), 'source_id': source_id}
@@ -297,7 +350,7 @@ def unit_content(submission, *, excerpts, trusted_author=False):
         raise ProtocolError('quality_low', quality)
     unit_text = '\n'.join(b.get('text', '') + '\n' + b.get('code', '') for b in blocks
                           if b['type'] in ('explanation', 'code_example'))
-    public, grading, problems, code = [], {}, [], 'schema_invalid'
+    public, grading, problems, code, unproved = [], {}, [], 'schema_invalid', set()
     for index, block in enumerate(blocks):
         try:
             item, key = block_content(block, f'b{index + 1:02d}', excerpts=excerpts, unit_text=unit_text,
@@ -308,6 +361,14 @@ def unit_content(submission, *, excerpts, trusted_author=False):
         except ProtocolError as error:
             problems += error.details
             code = error.code
+            if code == 'answer_key_unverified':
+                unproved.add(index)
+    if unproved and len(unproved) == len(problems) and grading:
+        # An unproved question is refused, not the whole lesson, as long as a proved one remains.
+        try:
+            return unit_content({**submission, 'blocks': [b for i, b in enumerate(blocks) if i not in unproved]}, excerpts=excerpts)
+        except ProtocolError:
+            pass  # Too little is left; ask for a correction.
     if problems:
         raise ProtocolError(code, problems)
     used = {b['source_id'] for b in public if b.get('source_id')} | {g['source_id'] for g in grading.values() if g['source_id']}

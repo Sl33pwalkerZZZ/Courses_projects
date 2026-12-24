@@ -41,7 +41,7 @@ class DraftTests(LearningCase):
             self.assertEqual(client.post(PATHS, self.request(), format='json').status_code, 429)
             self.assertEqual(client.post(DRAFTS, self.brief(), format='json').status_code, 201)
 
-    @override_settings(LEARNING_WEB_SEARCH_ENABLED=True)
+    @override_settings(LEARNING_WEB_SEARCH_ENABLED=True, LEARNING_SEARCH_PROVIDER='tavily')
     def test_tavily_sources_and_test_quota_for_course_outline_and_lesson(self):
         self.confirmed(course=True, work=False)
         rows = [{'title': 'Python', 'url': 'https://docs.python.org/3/', 'content': 'Python tutorial'}]

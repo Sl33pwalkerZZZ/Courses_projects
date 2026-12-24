@@ -1,6 +1,6 @@
 # Windows launcher. Without arguments: the ordinary LMS. "mvp": the isolated AI course generator.
 #   .\run.ps1
-#   .\run.ps1 mvp [check|start|status|stop|authorize] [options]
+#   .\run.ps1 mvp [check|start|status|stop|authorize|index] [options]
 $ErrorActionPreference = 'Stop'
 $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 if (-not (Test-Path $python)) { Write-Error 'Create the virtual environment first, see README.md'; exit 1 }

@@ -75,7 +75,7 @@ export default function CourseCatalog() {
         ) : !courses ? (
           <CatalogSkeleton />
         ) : visibleCourses.length === 0 ? (
-          <CatalogState kind={hasFilters ? 'filtered' : 'empty'} onAction={resetFilters} />
+          <CatalogState kind={hasFilters ? 'filtered' : 'empty'} onAction={resetFilters} goal={search.trim()} />
         ) : (
           <div className="academic-course-grid">
             {visibleCourses.map((course, index) => <CourseCard key={course.id} course={course} index={index} />)}

@@ -209,6 +209,27 @@ class AgentRunTests(LearningCase):
         plan = self.create(provider=Scripted(*[('get_learning_brief', {})] * 20))
         self.assertEqual(plan.error, 'iteration_limit')
 
+    def test_curriculum_keeps_its_last_two_steps_after_long_research(self):
+        proposal = {'title': 'Python с нуля', 'description': 'Короткая программа по основам языка.', 'objectives': ['Писать простые программы'],
+                    'units': [{'title': 'Первая программа', 'summary': 'Запускаем первую программу.', 'objectives': ['Вывести текст'],
+                               'minutes': 30, 'practice': 'exercise', 'source_ids': ['py-01-start']}]}
+        research = [('search_sources', {'query': f'python тема {i}'}) for i in range(4)]
+        writer = Scripted(*SEARCH[:2], *research, ('propose_curriculum', {}), ('propose_curriculum', proposal))
+        plan = self.create(provider=writer)
+        self.assertEqual(writer.required, [None] * 6 + ['propose_curriculum'] * 2)
+        self.assertEqual((plan.status, plan.error), ('proposed', ''))
+
+    def test_curriculum_is_not_forced_without_any_source(self):
+        writer = Scripted(SEARCH[1], *[('search_sources', {'query': f'квазар{i}'}) for i in range(7)])
+        self.assertEqual(self.create(provider=writer).error, 'iteration_limit')
+        self.assertEqual(set(writer.required), {None})
+
+    def test_refused_forced_call_is_repeated_without_force(self):
+        proposal = ('propose_curriculum', {})
+        writer = Scripted(*SEARCH, 'Источников мало', ProviderError('provider_bad_request', http_status=400), proposal)
+        self.create(provider=writer)
+        self.assertEqual(writer.required[len(SEARCH) + 1:len(SEARCH) + 3], ['propose_curriculum', None])
+
     def test_retry_of_failed_unit_uses_remaining_steps_to_correct_the_quiz(self):
         plan = self.confirmed(work=False)
         read = ('read_source', {'source_id': 'py-01-start'})
@@ -230,6 +251,35 @@ class AgentRunTests(LearningCase):
         unit = self.unit(plan)
         self.assertEqual((unit.status, unit.error, unit.versions.count()), ('ready', '', 1))
         self.assertEqual(unit.current.content['blocks'][2]['verification'], 'lesson')
+
+    def test_repeated_rejected_lesson_is_answered_with_its_problems(self):
+        plan = self.confirmed(work=False)
+        wrong = lesson(source_ids=[])
+        wrong['blocks'][3]['steps'] = []
+        writer = Scripted(('get_unit_brief', {}), ('submit_unit', wrong), ('submit_unit', wrong), ('submit_unit', lesson(source_ids=[])))
+        with self.assertLogs('agent_core.runner', 'WARNING') as logs:
+            self.work(writer)
+        answer = json.loads(json.loads(writer.seen[-1])[-1]['content'])
+        self.assertEqual(answer['error'], 'duplicate_call')
+        self.assertIn('$.blocks[3].steps', ' '.join(answer['details']))
+        self.assertEqual(self.unit(plan).status, 'ready')
+        self.assertEqual(len(logs.output), 1)
+        self.assertNotIn('Измерьте', logs.output[0])
+
+    def test_lesson_from_a_foreign_source_survives_one_unproved_question(self):
+        """The recorded failure of 2026-12-24: headings instead of questions and a retold English source."""
+        for course in (False, True):
+            with self.subTest(course=course):
+                plan = self.confirmed(course=course, work=False)
+                draft = lesson(source_ids=[])
+                quiz = draft['blocks'][2]
+                quiz['title'] = quiz.pop('text')
+                draft['blocks'].insert(3, {**quiz, 'title': 'Что умеет Unity AI?', 'evidence': 'Unity AI помогает создавать спрайты и текстуры.'})
+                self.work(Scripted(('get_unit_brief', {}), ('submit_unit', draft)))
+                unit = self.unit(plan)
+                self.assertEqual((unit.status, unit.error), ('ready', ''))
+                self.assertEqual([b['type'] for b in unit.current.content['blocks']].count('quiz'), 1)
+                self.assertEqual(any('вопрос' in w for w in unit.current.content['warnings']), course)
 
     def test_course_unit_reserves_a_submission_and_correction_after_research(self):
         plan = self.confirmed(course=True, work=False)

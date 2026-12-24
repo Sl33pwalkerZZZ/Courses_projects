@@ -7,6 +7,9 @@ import tempfile
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
 
+# Windows has no group/other mode bits (Python always reports them as set); the folder ACL applies there.
+POSIX = os.name == 'posix'
+
 
 def security_settings(base_dir, environ=None):
     env = os.environ if environ is None else environ
@@ -50,7 +53,7 @@ def development_secret(path):
                 os.unlink(temporary)  # Only our own temporary file, never an existing key.
         with os.fdopen(os.open(path, os.O_RDONLY | nofollow), 'r', encoding='utf-8') as stream:
             info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
+            if not stat.S_ISREG(info.st_mode) or (POSIX and info.st_mode & 0o077):
                 raise ImproperlyConfigured('Local signing-key file must be a private regular file (mode600).')
             secret = stream.read(257).strip()
         if len(secret) < 50 or len(secret) > 256 or len(set(secret)) < 5 or secret.startswith('django-insecure-'):

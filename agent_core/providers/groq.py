@@ -126,6 +126,9 @@ WINDOWS = {}  # Per model; one worker process owns every request.
 
 class GroqProvider:
     label = 'live'
+    endpoint = ENDPOINT
+    mvp_models = MVP_MODELS
+    extras = {'include_reasoning': False, 'reasoning_effort': 'low', 'service_tier': 'on_demand'}
     capabilities = {'tools': True, 'parallel_tools': False, 'vision': False,
                     'usage': True, 'streaming': False}
 
@@ -136,7 +139,7 @@ class GroqProvider:
             self.max_output, self.max_body, self.max_arguments = policy.max_output, 48000, 40000
         if not isinstance(api_key, str) or not api_key.strip():
             raise ProviderError('provider_not_configured')
-        if model != MODEL and (policy is None or model not in MVP_MODELS):
+        if model not in ((MODEL,) if policy is None else self.mvp_models):
             raise ProviderError('provider_model_not_approved')
         if not 0 < timeout <= (25 if policy is None else 60):
             raise ValueError('timeout')
@@ -156,9 +159,7 @@ class GroqProvider:
         if type(max_output) is not int or not 1 <= max_output <= self.max_output:
             raise ProviderError('provider_output_limit')
         payload = {'model': self.model, 'messages': messages,
-                   'max_completion_tokens': max_output, 'include_reasoning': False,
-                   'reasoning_effort': 'low', 'temperature': 0,
-                   'stream': False, 'service_tier': 'on_demand'}
+                   'max_completion_tokens': max_output, 'temperature': 0, 'stream': False, **self.extras}
         if tools:
             if any(t.get('type') != 'function' for t in tools):
                 raise ProviderError('provider_tool_type')
@@ -168,11 +169,17 @@ class GroqProvider:
             payload.update(tools=tools, tool_choice=choice, parallel_tool_calls=False)
         return json.dumps(payload, ensure_ascii=False, allow_nan=False).encode('utf-8')
 
+    def refusal(self, error):
+        code = {400: 'provider_bad_request', 401: 'provider_auth', 403: 'provider_denied',
+                404: 'provider_model_unavailable', 429: 'provider_rate_limited'}.get(error.code, 'provider_http')
+        return ProviderError(code, http_status=error.code,
+                             retry_after=retry_after(error.headers) if error.code == 429 else None)
+
     def complete(self, messages, tools, *, max_output=600, must_call=None):
         body = self.payload(messages, tools, max_output, must_call)
         if len(body) > self.max_body:
             raise ProviderError('provider_context_limit')
-        request = Request(ENDPOINT, data=body, headers={
+        request = Request(self.endpoint, data=body, headers={
             'Authorization': 'Bearer ' + self._key, 'Content-Type': 'application/json',
             'User-Agent': 'AI-Courses-A1/1.0',
         }, method='POST')
@@ -188,12 +195,9 @@ class GroqProvider:
                 raise ProviderError('provider_usage_inconsistent')
             return result
         except HTTPError as error:
-            wait = retry_after(error.headers) if error.code == 429 else None
-            code = {400: 'provider_bad_request', 401: 'provider_auth', 403: 'provider_denied',
-                    404: 'provider_model_unavailable', 429: 'provider_rate_limited'}.get(
-                        error.code, 'provider_http')
+            refusal = self.refusal(error)
             error.close()
-            raise ProviderError(code, http_status=error.code, retry_after=wait) from None
+            raise refusal from None
         except (TimeoutError, socket.timeout):
             raise ProviderError('provider_timeout') from None
         except (OSError, IncompleteRead) as error:

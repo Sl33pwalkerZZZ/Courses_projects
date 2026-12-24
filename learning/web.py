@@ -1,8 +1,9 @@
-"""Bounded web access: one search adapter and one allowlisted HTTPS reader. No generic fetch tool."""
+"""Bounded web access: one allowlisted HTTPS reader and the choice of a search adapter. No generic fetch tool."""
 from html.parser import HTMLParser
 from http.client import HTTPException, HTTPSConnection
 import ipaddress
 import json
+import re
 import socket
 import ssl
 from urllib.error import HTTPError, URLError
@@ -13,11 +14,14 @@ from django.conf import settings
 from agent_core.providers.groq import NoRedirectHandler, strict_json
 
 SEARCH_ENDPOINT = 'https://api.tavily.com/search'
-MAX_PAGE = 600_000
+MAX_PAGE = 2_000_000  # Documentation pages often carry the whole menu.
 MAX_SEARCH = 200_000
-TEXT_TYPES = {'text/html', 'text/plain', 'application/xhtml+xml'}
+TEXT_TYPES = {'text/html', 'text/plain', 'text/markdown', 'application/xhtml+xml'}
+# These sites publish a clean Markdown copy of every page at the same address plus ".md".
+MARKDOWN_COPIES = ('https://docs.unity.com/', 'https://create.roblox.com/docs/')
 # Official documentation and open encyclopedias. Extend via settings, never from model output.
-DEFAULT_DOMAINS = ('docs.python.org', 'docs.blender.org', 'developer.mozilla.org', 'ru.wikipedia.org',
+DEFAULT_DOMAINS = ('docs.python.org', 'docs.blender.org', 'developer.mozilla.org', 'docs.unity.com',
+                   'dev.epicgames.com', 'create.roblox.com', 'ru.wikipedia.org',
                    'kk.wikipedia.org', 'en.wikipedia.org', 'ru.wikibooks.org', 'en.wikibooks.org')
 
 
@@ -82,7 +86,7 @@ class PageText(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         self.skip += tag in self.SKIP
-        self.in_title = self.in_title or tag == 'title'
+        self.in_title = self.in_title or (tag == 'title' and not self.skip)  # Icons have titles too.
         if tag in self.BREAK:
             self.parts.append('\n')
 
@@ -103,29 +107,49 @@ class PageText(HTMLParser):
         return '\n'.join(line for line in lines if len(line) > 1)
 
 
-def fetch_page(url, *, connection=PinnedConnection, resolve=public_address):
-    """Return (title, text). No redirects, cookies, credentials or non-text content."""
+def download(url, kinds, limit, *, connection=PinnedConnection, resolve=public_address):
+    """Return (content type, bytes). No redirects, cookies or credentials."""
     host, path = allowed_url(url)
     link = connection(host, resolve(host), 10)
     try:
-        link.request('GET', path, headers={'User-Agent': 'AI-Courses-Reader/1.0', 'Accept': 'text/html,text/plain',
+        link.request('GET', path, headers={'User-Agent': 'AI-Courses-Reader/1.0', 'Accept': ','.join(sorted(kinds)),
                                            'Accept-Encoding': 'identity'})
         response = link.getresponse()
         kind = (response.getheader('Content-Type') or '').split(';')[0].strip().lower()
         if response.status != 200:
             raise WebError('http_status')
-        if kind not in TEXT_TYPES or (response.getheader('Content-Encoding') or 'identity') != 'identity':
+        if kind not in kinds or (response.getheader('Content-Encoding') or 'identity') != 'identity':
             raise WebError('content_type')
-        raw = response.read(MAX_PAGE + 1)
+        raw = response.read(limit + 1)
     except (OSError, HTTPException):
         raise WebError('network') from None
     finally:
         link.close()
-    if len(raw) > MAX_PAGE:
+    if len(raw) > limit:
         raise WebError('too_large')
+    return kind, raw
+
+
+def markdown_page(body):
+    """Drop the metadata header, link targets and table rulers."""
+    head = re.match(r'---\n(.*?)\n---\n', body, re.DOTALL)
+    title = re.search(r'^title:\s*(.+)$', head[1], re.MULTILINE) if head else None
+    body = re.sub(r'!?\[([^\]]*)\]\([^)\s]*\)', r'\1', body[head.end():] if head else body)
+    lines = [' '.join(line.split()) for line in body.split('\n')]
+    return (title[1].strip().strip('"\'')[:300] if title else '',
+            '\n'.join(line for line in lines if len(line) > 1 and not re.fullmatch(r'[|\s:-]+', line)))
+
+
+def fetch_page(url, **network):
+    """Return (title, text) of one approved page."""
+    if url.startswith(MARKDOWN_COPIES) and not url.endswith('.md'):
+        url = url.split('#')[0] + '.md'
+    kind, raw = download(url, TEXT_TYPES, MAX_PAGE, **network)
     body = raw.decode('utf-8', errors='replace')
     if kind == 'text/plain':
         return '', body
+    if kind == 'text/markdown':
+        return markdown_page(body)
     parser = PageText()
     parser.feed(body)
     return ' '.join(parser.title.split())[:300], parser.text()
@@ -137,7 +161,7 @@ class TavilySearch:
         self._key = api_key
         self._transport = transport or build_opener(NoRedirectHandler()).open
 
-    def search(self, query, limit=5):
+    def search(self, query, limit=5, context=''):
         body = json.dumps({'query': query, 'search_depth': 'basic', 'max_results': limit, 'topic': 'general',
                            'include_answer': False, 'include_raw_content': False, 'include_images': False,
                            'include_domains': list(domains())}, ensure_ascii=False).encode()
@@ -174,9 +198,12 @@ class TavilySearch:
 
 
 def configured_search():
-    """Explicit opt-in: a key alone does not enable outbound search."""
+    """Explicit opt-in: neither a key nor an index alone enables outbound search."""
     if not getattr(settings, 'LEARNING_WEB_SEARCH_ENABLED', False):
         return None
+    if settings.LEARNING_SEARCH_PROVIDER != 'tavily':
+        from .search import DocsSearch
+        return DocsSearch()
     from courses.ai_guide import environment_value
     key = environment_value('TAVILY_API_KEY')
     return TavilySearch(key) if key else None

@@ -44,7 +44,7 @@ def configure(root, *, live=False):
         DJANGO_SETTINGS_MODULE=f"scripts.agent_demo.{'live_settings' if live else 'settings'}",
         AI_COURSES_ENABLE_CERTIFICATES='0', PYTHONUTF8='1')
     if not live:
-        os.environ.update(GROQ_API_KEY='', TAVILY_API_KEY='')
+        os.environ.update(GROQ_API_KEY='', OPENAI_API_KEY='', TAVILY_API_KEY='')
     sys.path.insert(0, str(REPO))
     if not live:
         from scripts.agent_demo.runtime import isolate_network
@@ -246,7 +246,7 @@ def main():
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding='utf-8', errors='replace')
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=['init', 'check', 'start', 'status', 'stop', 'authorize', '_web', '_worker'])
+    parser.add_argument('mode', choices=['init', 'check', 'start', 'status', 'stop', 'authorize', 'index', '_web', '_worker'])
     parser.add_argument('--root', default=str(DEFAULT_ROOT), help='private directory outside the repository')
     parser.add_argument('--live', action='store_true', help='use authorized live inference instead of MOCK')
     parser.add_argument('--api-port', type=int, default=8291)
@@ -254,7 +254,7 @@ def main():
     parser.add_argument('--name', help='authorize: who approved the allowance and when')
     parser.add_argument('--usd', type=float)
     parser.add_argument('--requests', type=int)
-    parser.add_argument('--model')
+    parser.add_argument('--model', help='course generation model; the default is AGENT_GENERATION_MODEL')
     parser.add_argument('--web-search', action='store_true')
     args = parser.parse_args()
     if args.mode == 'stop':
@@ -272,7 +272,7 @@ def main():
         DEFAULT_ROOT.mkdir(mode=0o700, exist_ok=True)
     if args.mode == 'check' and args.live:
         raise SystemExit('check is MOCK only: it must never spend the allowance')
-    root, data = configure(args.root, live=args.live)
+    root, data = configure(args.root, live=args.live or args.mode == 'index')  # The index needs the network, not a model.
     if args.mode in ('init', 'check', 'start', 'authorize'):
         prepare(data)
     if args.mode == 'check':
@@ -281,6 +281,10 @@ def main():
         print('Synthetic users: demo_student / demo_instructor; private password in', root / 'demo-config.json')
     elif args.mode == 'authorize':
         authorize(root, args)
+    elif args.mode == 'index':
+        from learning.search import refresh_all
+        if refresh_all():
+            raise SystemExit('Some sites were not refreshed; their previous catalogs are kept')
     elif args.mode == 'status':
         for name, port in (('API', args.api_port), ('Interface', args.web_port)):
             print(f"{name}: {'running' if busy(port) else 'stopped'} (port {port})")
@@ -296,10 +300,17 @@ def main():
             raise SystemExit('LIVE is not authorized. Run: launch.py authorize --name "..." --usd 1 --requests 60')
         if args.live:
             from courses.ai_guide import environment_value
+            from agent_core.providers.openai import MODELS
             if not environment_value('GROQ_API_KEY'):
                 raise SystemExit('LIVE needs GROQ_API_KEY in the environment or in the local .env file')
-            if settings.LEARNING_WEB_SEARCH_ENABLED and not environment_value('TAVILY_API_KEY'):
-                raise SystemExit('Web search needs TAVILY_API_KEY in the environment or in the local .env file')
+            if settings.AGENT_GENERATION_MODEL in MODELS and not environment_value('OPENAI_API_KEY'):
+                raise SystemExit('Course generation needs OPENAI_API_KEY in the environment or in the local .env file')
+            if settings.LEARNING_WEB_SEARCH_ENABLED and settings.LEARNING_SEARCH_PROVIDER == 'tavily':
+                if not environment_value('TAVILY_API_KEY'):
+                    raise SystemExit('Tavily search needs TAVILY_API_KEY in the environment or in the local .env file')
+            elif settings.LEARNING_WEB_SEARCH_ENABLED:
+                from learning.search import outdated, refresh_all
+                refresh_all(outdated())  # A site that does not answer keeps its previous catalog.
         start(root, args)
 
 

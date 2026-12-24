@@ -52,7 +52,7 @@ class CertificatePDFRenderingTests(SimpleTestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'sample.pdf'
             path.write_bytes(pdf)
-            text = subprocess.check_output(['pdftotext', str(path), '-'], text=True)
+            text = subprocess.check_output(['pdftotext', '-enc', 'UTF-8', str(path), '-'], encoding='utf-8')
             if shutil.which('pdftoppm'):
                 raster = Path(directory) / 'rendered'
                 subprocess.run(['pdftoppm', '-scale-to', '800', '-png', '-singlefile', str(path), str(raster)], check=True, capture_output=True)
@@ -90,7 +90,7 @@ class CertificatePDFRenderingTests(SimpleTestCase):
             path = Path(directory) / 'without-verification.pdf'
             path.write_bytes(first)
             if shutil.which('pdftotext'):
-                text = subprocess.check_output(['pdftotext', str(path), '-'], text=True)
+                text = subprocess.check_output(['pdftotext', '-enc', 'UTF-8', str(path), '-'], encoding='utf-8')
                 self.assertIn('Әлия Қасымқызы', text)
                 self.assertIn('Публичная ссылка проверки не добавлена.', text)
             if shutil.which('pdftoppm'):

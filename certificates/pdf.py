@@ -12,6 +12,18 @@ class CertificatePDFUnavailable(RuntimeError):
 
 
 _font_lock = Lock()
+# System faces that cover Cyrillic and Kazakh: Linux first, then Windows.
+SYSTEM_FONTS = (
+    (Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'), Path('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf')),
+    (Path('C:/Windows/Fonts/arial.ttf'), Path('C:/Windows/Fonts/arialbd.ttf')),
+)
+
+
+def font_paths():
+    """Explicit settings win and are never replaced silently; otherwise use the first complete system pair."""
+    regular, bold = next((pair for pair in SYSTEM_FONTS if all(p.is_file() for p in pair)), SYSTEM_FONTS[0])
+    return (Path(getattr(settings, 'CERTIFICATE_FONT_REGULAR', regular)),
+            Path(getattr(settings, 'CERTIFICATE_FONT_BOLD', bold)))
 
 
 def render_certificate(certificate, verification_url=None):
@@ -40,8 +52,7 @@ def render_certificate(certificate, verification_url=None):
     except ImportError as exc:
         raise CertificatePDFUnavailable('Provision ReportLab before enabling certificate PDF downloads.') from exc
 
-    regular = Path(getattr(settings, 'CERTIFICATE_FONT_REGULAR', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'))
-    bold = Path(getattr(settings, 'CERTIFICATE_FONT_BOLD', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'))
+    regular, bold = font_paths()
     if not regular.is_file() or not bold.is_file():
         raise CertificatePDFUnavailable('Configure Unicode certificate font paths before enabling downloads.')
     # Font names include paths so settings changes cannot reuse an unrelated face.

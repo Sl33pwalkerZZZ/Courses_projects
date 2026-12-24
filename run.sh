@@ -6,6 +6,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Without arguments: the ordinary LMS, as before. "mvp" runs the isolated AI course generator:
 #   ./run.sh mvp            MOCK, no paid requests
 #   ./run.sh mvp --live     LIVE, only after "./run.sh mvp authorize ..."
+#   ./run.sh mvp index      refresh the documentation search index, no paid requests
 #   ./run.sh mvp check|status|stop|authorize [options]
 if [[ "${1:-}" == "mvp" ]]; then
   shift
@@ -16,7 +17,7 @@ if [[ "${1:-}" == "mvp" ]]; then
   cd "$ROOT_DIR"
   exec "$PYTHON" scripts/agent_demo/launch.py "$ACTION" "$@"
 elif [[ $# -gt 0 ]]; then
-  echo "Неизвестная команда: $1. Доступно: ./run.sh или ./run.sh mvp [check|start|status|stop|authorize]" >&2
+  echo "Неизвестная команда: $1. Доступно: ./run.sh или ./run.sh mvp [check|start|status|stop|authorize|index]" >&2
   exit 2
 fi
 

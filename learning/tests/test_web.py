@@ -6,6 +6,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from django.test import SimpleTestCase, override_settings
 from learning import web
+from learning.search import DocsSearch
 
 
 class Page:
@@ -78,6 +79,16 @@ class WebTests(SimpleTestCase):
         self.denied(lambda: self.fetch(Page(encoding='gzip')), 'content_type')
         self.denied(lambda: self.fetch(Page(body=b'x' * (web.MAX_PAGE + 1))), 'too_large')
 
+    def test_markdown_copy_is_read_where_the_site_publishes_one(self):
+        page = Page(kind='text/markdown', body=b'---\ntitle: "Create a script"\n---\n\n# Create\n\nOpen [Studio](/docs/studio.md).\n| --- | --- |\n')
+        self.assertEqual(self.fetch(page, 'https://create.roblox.com/docs/en-us/script#part'),
+                         ('Create a script', '# Create\nOpen Studio.'))
+        self.assertEqual(page.sent[1], '/docs/en-us/script.md')
+
+    def test_icon_titles_are_not_part_of_the_page_title(self):
+        page = Page(body=b'<title>Mirror</title><svg><title>Dark mode</title></svg><p>Text of the page</p>')
+        self.assertEqual(self.fetch(page), ('Mirror', 'Text of the page'))
+
     def test_search_drops_foreign_hosts_and_never_exposes_the_key(self):
         rows = [{'url': 'https://docs.python.org/3/', 'title': 'Python', 'content': 'text'},
                 {'url': 'http://169.254.169.254/', 'title': 'metadata', 'content': 'x'}, {'url': 'https://evil.example/', 'title': 'evil'}, 'junk']
@@ -104,4 +115,6 @@ class WebTests(SimpleTestCase):
         with patch.dict('os.environ', {'TAVILY_API_KEY': 'synthetic-key'}):
             self.assertIsNone(web.configured_search())
             with override_settings(LEARNING_WEB_SEARCH_ENABLED=True):
-                self.assertIsNotNone(web.configured_search())
+                self.assertIsInstance(web.configured_search(), DocsSearch)
+            with override_settings(LEARNING_WEB_SEARCH_ENABLED=True, LEARNING_SEARCH_PROVIDER='tavily'):
+                self.assertIsInstance(web.configured_search(), web.TavilySearch)

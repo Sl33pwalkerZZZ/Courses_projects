@@ -4,11 +4,12 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 
 from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase
 
-from .security import security_settings
+from .security import POSIX, security_settings
 
 
 class SigningConfigurationTests(SimpleTestCase):
@@ -20,7 +21,8 @@ class SigningConfigurationTests(SimpleTestCase):
             self.assertGreaterEqual(len(first), 50)
             self.assertFalse(first.startswith('django-insecure-'))
             self.assertTrue(debug)
-            self.assertEqual((Path(directory) / '.local-django-secret').stat().st_mode & 0o777, 0o600)
+            if POSIX:
+                self.assertEqual((Path(directory) / '.local-django-secret').stat().st_mode & 0o777, 0o600)
 
     def test_concurrent_local_startup_shares_one_complete_key(self):
         with TemporaryDirectory() as directory, ThreadPoolExecutor(max_workers=6) as pool:
@@ -57,8 +59,10 @@ class SigningConfigurationTests(SimpleTestCase):
             key = Path(directory) / '.local-django-secret'
             key.write_text('Private-test-only-1234567890' * 3)
             key.chmod(0o644)
-            with self.assertRaises(ImproperlyConfigured):
+            with patch('config.security.POSIX', True), self.assertRaises(ImproperlyConfigured):
                 security_settings(directory, {})
+            with patch('config.security.POSIX', False):  # Mode bits say nothing on Windows.
+                self.assertEqual(security_settings(directory, {})[0], key.read_text())
 
     def test_production_settings_and_deploy_checks_use_only_isolated_database(self):
         with TemporaryDirectory() as directory:
