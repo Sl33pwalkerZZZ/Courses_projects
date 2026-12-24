@@ -6,7 +6,7 @@ import json
 import socket
 import ssl
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 from urllib.request import Request, build_opener
 
 from django.conf import settings
@@ -39,8 +39,14 @@ def allowed_url(url):
     if (parts.scheme != 'https' or parts.username or parts.password or port not in (None, 443)
             or host not in domains() or len(url) > 1000 or any(ord(c) <= 32 or c == '\\' for c in url)):
         raise WebError('url_denied')
-    path = parts.path or '/'
-    return host, path + (f'?{parts.query}' if parts.query else '')
+    target = parts.path or '/'
+    if parts.query:
+        target += '?' + parts.query
+    try:
+        # http.client needs ASCII on the wire. Keep URI delimiters and existing escapes.
+        return host, quote(target, safe="/?:@!$&'()*+,;=%")
+    except UnicodeEncodeError:
+        raise WebError('url_invalid') from None
 
 
 def public_address(host):

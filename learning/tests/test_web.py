@@ -60,6 +60,13 @@ class WebTests(SimpleTestCase):
     def fetch(self, page, url='https://docs.python.org/3/'):
         return web.fetch_page(url, connection=page, resolve=lambda host: '151.101.0.223')
 
+    def test_reader_encodes_unicode_path_and_query_once(self):
+        page = Page(kind='text/plain', body=b'source')
+        url = 'https://ru.wikipedia.org/wiki/Я%2F?q=я&lang=ru#section'
+        self.assertEqual(self.fetch(page, url), ('', 'source'))
+        self.assertEqual(page.sent[1], '/wiki/%D0%AF%2F?q=%D1%8F&lang=ru')
+        self.denied(lambda: web.allowed_url('https://ru.wikipedia.org/wiki/\ud800'), 'url_invalid')
+
     def test_page_reader_is_bounded_and_strips_active_content(self):
         page = Page(body='<title>Док</title><script>steal()</script><nav>меню</nav><p>Полезный текст</p>'.encode())
         self.assertEqual(self.fetch(page), ('Док', 'Полезный текст'))
