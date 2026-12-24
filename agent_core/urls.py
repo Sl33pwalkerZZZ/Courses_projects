@@ -1,5 +1,5 @@
-"""Additive URL overlay used only with config.agent_runtime settings."""
-from django.urls import include, path
+"""Agent runs API, included by learning.urls."""
+from django.urls import path
 from .views import RunList, RunDetail, RunEvents, RunCancel
 
 urlpatterns = [
@@ -7,5 +7,4 @@ urlpatterns = [
     path('api/agents/runs/<uuid:pk>/',RunDetail.as_view()),
     path('api/agents/runs/<uuid:pk>/events/',RunEvents.as_view()),
     path('api/agents/runs/<uuid:pk>/cancel/',RunCancel.as_view()),
-    path('',include('config.urls')),
 ]

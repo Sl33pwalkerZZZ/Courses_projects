@@ -144,17 +144,11 @@ def authorize(root, args):
     """Record the owner's explicit spending limit. No credential is written."""
     if not args.name or not args.usd or not args.requests:
         raise SystemExit('authorize requires --name, --usd and --requests')
-    grant = {'budget': {'authorization': args.name, 'usd': args.usd, 'requests': args.requests}, 'web_search': args.web_search}
-    if args.model:
-        grant['model'] = args.model
     from agent_core.providers.pricing import PRICES
-    from agent_core.spend import authorization
-    from django.conf import settings
-    settings.AGENT_MVP_BUDGET = grant['budget']
-    authorization()  # Validates the ceiling before anything is saved.
+    from agent_core.spend import save_grant
     if args.model and args.model not in PRICES:
         raise SystemExit(f"Unknown model; use one of: {', '.join(PRICES)}")
-    (root / 'live-authorization.json').write_text(json.dumps(grant, ensure_ascii=False, indent=1), encoding='utf-8')
+    save_grant(root / 'live-authorization.json', args.name, args.usd, args.requests, model=args.model, web_search=args.web_search)
     print(f"Live allowance '{args.name}': up to ${args.usd} and {args.requests} requests; web search: {args.web_search}")
 
 

@@ -1,8 +1,10 @@
 """Owner-only pilot API. No credentials or raw provider data in responses."""
 from django.conf import settings
 from rest_framework import serializers, permissions, status
+from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from .access import allowed
 from .models import AgentRun
 from .policy import MAX_EVENTS
 from .service import RunRefused, cancel, enqueue
@@ -29,10 +31,11 @@ class PrivateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def initial(self, request, *args, **kwargs):
-        super().initial(request,*args,**kwargs)
-        if not getattr(settings,'AGENT_RUNTIME_ENABLED',False):
-            from rest_framework.exceptions import NotFound
+        # Before the sign-in check: guests and students learn only that there is no generator here.
+        closed = getattr(settings,'AGENT_STAFF_ONLY',False) and not allowed(request.user)
+        if closed or not getattr(settings,'AGENT_RUNTIME_ENABLED',False):
             raise NotFound('agent_runtime_disabled')
+        super().initial(request,*args,**kwargs)
 
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request,response,*args,**kwargs)

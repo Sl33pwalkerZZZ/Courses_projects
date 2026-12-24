@@ -18,6 +18,7 @@
     "retry": "Retry loading",
     "error": "Could not load or save the run. Your text is preserved. Retry loading.",
     "unavailable": "The agent pilot is not available on this server yet.",
+    "chatOff": "This page shows generator runs. The separate chat with the agent is off on this site.",
     "authError": "Access denied. Check your sign-in.",
     "failed": "Execution stopped. Error code:",
     "status": {
@@ -413,6 +414,7 @@
       "provider_quota": "The AI provider account has no credit left.",
       "agent_live_disabled": "Paid AI requests are not authorized in this launch.",
       "budget_cost": "The authorized budget is used up.",
+      "budget_day": "The daily limit for one person is used up. Continue tomorrow or ask an administrator to raise it.",
       "budget_requests": "The authorized number of requests is used up."
     },
     "minutes_one": "{{count}} minute",

@@ -4,17 +4,19 @@ import { useAuthSession } from './useAuth'
 import { agentTerminal, watchAgent } from '../utils/agentActivity'
 import { learningError, STUDENT_BASE } from '../utils/learning'
 
-// The generator is an opt-in backend module: ask once per session whether it is running.
+// The generator may be off or open to staff only: ask once per session. A guest gets 404 in both cases.
 const UNKNOWN = Object.freeze({ generation: null, state: 'unknown' })
 const listeners = new Set()
 let status = UNKNOWN
 let probing = null
 function publish(next) { status = next; listeners.forEach(listener => listener()) }
 function subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) }
-function probe(generation) {
+function probe(generation, authenticated) {
   if (status.generation === generation || probing === generation) return
   probing = generation
-  api.get(STUDENT_BASE).then(() => 'available', error => error.response?.status === 404 ? 'unavailable' : null).then(state => {
+  const answer = authenticated ? api.get(STUDENT_BASE).then(() => 200, error => error.response?.status)
+    : fetch(api.defaults.baseURL + STUDENT_BASE, { credentials: 'omit' }).then(response => response.status, () => null)
+  answer.then(code => code === 200 ? 'available' : code === 404 ? 'unavailable' : null).then(state => {
     if (probing === generation) probing = null
     if (state && getAuthSession().generation === generation) publish({ generation, state })
   })
@@ -23,8 +25,8 @@ function probe(generation) {
 export function useLearningStatus() {
   const { authenticated, generation } = useAuthSession()
   const value = useSyncExternalStore(subscribe, () => status, () => UNKNOWN)
-  useEffect(() => { if (authenticated) probe(generation) }, [authenticated, generation])
-  return authenticated && value.generation === generation ? value.state : 'unknown'
+  useEffect(() => { probe(generation, authenticated) }, [authenticated, generation])
+  return value.generation === generation ? value.state : 'unknown'
 }
 
 export function useLearningResource(path) {

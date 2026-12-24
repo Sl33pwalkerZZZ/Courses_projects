@@ -12,6 +12,9 @@ media/
 course_sources/
 .local-course-backups/
 
+# Generator allowance, search index and worker lock
+.local-generator/
+
 # Local environment secrets
 .env
 .env.*

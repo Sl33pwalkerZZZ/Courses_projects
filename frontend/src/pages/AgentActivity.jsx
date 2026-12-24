@@ -30,7 +30,7 @@ export default function AgentActivity() {
   }, [])
   function report(error, scope = 'run') {
     const status = error.response?.status
-    setErrors(previous => ({ ...previous, [scope]: status === 404 ? 'unavailable' : [401, 403].includes(status) ? 'authError' : 'error' }))
+    setErrors(previous => ({ ...previous, [scope]: status === 404 ? 'unavailable' : status === 503 ? 'chatOff' : [401, 403].includes(status) ? 'authError' : 'error' }))
   }
   function clearError(scope) { setErrors(previous => ({ ...previous, [scope]: '' })) }
   useEffect(() => {

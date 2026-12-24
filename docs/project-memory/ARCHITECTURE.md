@@ -77,6 +77,6 @@ This is a source architecture map, not proof that current services are running. 
 ## Course Generator MVP — 2026-12-23
 
 `learning/` — схемы, источники, программы, проверка ответов, инструменты агента, перенос в Studio и API.
-`agent_core/` — очередь, единственный worker, события, лимиты и учёт расхода. Подключаются через
-`config/mvp_runtime.py` и `scripts/agent_demo/`. Frontend: `src/components/learning/`, `src/pages/Learn*.jsx`,
+`agent_core/` — очередь, единственный worker, события, лимиты и учёт расхода. На основном сайте
+включены через `config/generator.py` только для персонала, на стенде — через `config/mvp_runtime.py` и `scripts/agent_demo/`. Frontend: `src/components/learning/`, `src/pages/Learn*.jsx`,
 `src/pages/instructor/CourseGenerator.jsx`. [Журнал](../architecture/COURSE_GENERATOR_MVP_EXECUTION.md).

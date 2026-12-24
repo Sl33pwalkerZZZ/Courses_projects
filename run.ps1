@@ -1,4 +1,4 @@
-# Windows launcher. Without arguments: the ordinary LMS. "mvp": the isolated AI course generator.
+# Windows launcher. Without arguments: the LMS with the staff AI course generator, if it is authorized. "mvp": the isolated AI course generator.
 #   .\run.ps1
 #   .\run.ps1 mvp [check|start|status|stop|authorize|index] [options]
 $ErrorActionPreference = 'Stop'
@@ -13,12 +13,12 @@ if ($args.Count -gt 0) {
   & $python scripts/agent_demo/launch.py $action @rest
   exit $LASTEXITCODE
 }
-$api = Start-Process $python -ArgumentList 'manage.py', 'runserver' -NoNewWindow -PassThru
+$services = @('runserver', 'agent_worker') | ForEach-Object { Start-Process $python -ArgumentList 'manage.py', $_ -NoNewWindow -PassThru }
 try {
   Set-Location (Join-Path $PSScriptRoot 'frontend')
   & npm.cmd run dev
 } finally {
-  # runserver has an autoreload child, so stop the whole tree that was started here.
-  if (-not $api.HasExited) { & taskkill.exe /PID $api.Id /T /F | Out-Null }
+  # The interpreter runs as a child process, so stop the whole trees that were started here.
+  $services | Where-Object { -not $_.HasExited } | ForEach-Object { & taskkill.exe /PID $_.Id /T /F | Out-Null }
   Set-Location $PSScriptRoot
 }

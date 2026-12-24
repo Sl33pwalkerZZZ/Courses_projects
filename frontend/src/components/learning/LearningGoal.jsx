@@ -14,8 +14,8 @@ export function GenerateOffer({ goal, variant = 'secondary' }) {
   const navigate = useNavigate()
   const authed = useAuth()
   const status = useLearningStatus()
+  if (status === 'unavailable') return null
   if (!authed) return <p>{t('architect.goal.signIn')} <Link to="/login">{t('header.login')}</Link></p>
-  if (status === 'unavailable') return <p className="arch-muted">{t('architect.unavailable')}</p>
   return <Button variant={variant} onClick={() => navigate('/learn', { state: { goal } })}>{t('architect.goal.personal')}<ArrowUpRight size={16} aria-hidden="true" /></Button>
 }
 

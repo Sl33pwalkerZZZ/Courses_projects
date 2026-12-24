@@ -1,4 +1,4 @@
-"""URL overlay used only with config.mvp_runtime settings."""
+"""Course generator API. Answers 404 while the generator is off or closed for the user."""
 from django.urls import include, path
 from . import views as v
 

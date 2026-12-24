@@ -23,6 +23,7 @@ from courses.views import LessonImageView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('', include('learning.urls')),  # Before studio: it owns api/studio/ai-courses/.
     path('api/studio/', include('studio.urls')),
     path('api/auth/', include('users.urls')),
     path('api/', include('courses.urls')),

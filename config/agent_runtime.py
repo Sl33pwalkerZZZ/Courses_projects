@@ -19,7 +19,11 @@ PUBLIC_MEDIA_ROOT = _root/'public'
 AGENT_WORKER_LOCK = _root/'worker.lock'
 AGENT_BUDGET_PATH = Path(BASE_DIR)/'docs/architecture/A1_LIVE_USAGE.json'  # noqa: F405
 
-INSTALLED_APPS = [*INSTALLED_APPS, 'agent_core']  # noqa: F405
-ROOT_URLCONF = 'agent_core.urls'
+# Never inherit the allowance or the access rule of the main site.
 AGENT_RUNTIME_ENABLED = False
 AGENT_LIVE_ENABLED = False
+AGENT_PROVIDER_MODE = 'off'
+AGENT_MVP_BUDGET = None
+AGENT_STAFF_ONLY = False
+AGENT_USER_USD_PER_DAY = None
+LEARNING_WEB_SEARCH_ENABLED = False

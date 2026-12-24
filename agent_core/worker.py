@@ -19,7 +19,7 @@ SAFE_ERRORS = {'run_cancelled','lease_lost','tool_denied','tool_arguments','tool
     'tool_result_limit','iteration_limit','answer_invalid','context_limit','agent_access_denied',
     'provider_timeout','provider_network','provider_auth','provider_denied','provider_protocol',
     'provider_rate_limited','provider_quota','provider_http','provider_model_unavailable','provider_response_limit',
-    'budget_busy','budget_usage_uncertain','budget_cost','budget_output','budget_requests',
+    'budget_busy','budget_usage_uncertain','budget_cost','budget_day','budget_output','budget_requests',
     'budget_tools','budget_pricing_unverified','budget_pricing_changed','worker_interrupted',
     'agent_live_disabled','provider_not_configured','provider_bad_request','provider_context_limit','proof_timeout','run_scope_invalid'}
 

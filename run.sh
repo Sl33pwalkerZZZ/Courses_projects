@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Without arguments: the ordinary LMS, as before. "mvp" runs the isolated AI course generator:
+# Without arguments: the LMS with the staff AI course generator, if it is authorized. "mvp" runs the isolated AI course generator:
 #   ./run.sh mvp            MOCK, no paid requests
 #   ./run.sh mvp --live     LIVE, only after "./run.sh mvp authorize ..."
 #   ./run.sh mvp index      refresh the documentation search index, no paid requests
@@ -31,6 +31,7 @@ trap cleanup EXIT INT TERM
 cd "$ROOT_DIR"
 source .venv/bin/activate
 python manage.py runserver &
+python manage.py agent_worker &
 
 # --- Frontend (Vite) ---
 cd "$ROOT_DIR/frontend"

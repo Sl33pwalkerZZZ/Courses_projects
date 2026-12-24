@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from .access import allowed
 from .models import AgentRun, AgentSession
 from .policy import POLICIES, course_test_quotas_disabled
 from .state import event_locked, finished_locked
@@ -29,6 +30,10 @@ def enqueue(owner, *, task, goal, key, profile=None, payload=None):
     """Return (run, created). Raises RunRefused with a safe public code."""
     profile = profile or POLICIES[task].profile
     payload = payload or {}
+    if not allowed(owner):  # Also stops a prepared queue after the role was withdrawn.
+        raise RunRefused('agent_access_denied', 403)
+    if task == 'chat' and getattr(settings, 'AGENT_BUDGET_PATH', None) is None:
+        raise RunRefused('provider_off', 503)
     try:
         with transaction.atomic():
             reserve_writer()

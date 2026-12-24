@@ -9,14 +9,15 @@ from agent_core.worker import worker_lock, process_one
 
 
 class Command(BaseCommand):
-    help='Run the single-process A1 pilot worker. No automatic external retries.'
+    help='Run the single AI generation worker. No automatic external retries.'
 
     def add_arguments(self, parser):
         parser.add_argument('--once',action='store_true')
 
     def handle(self,*args,**options):
         if not getattr(settings,'AGENT_RUNTIME_ENABLED',False):
-            raise CommandError('agent_runtime_disabled')
+            self.stdout.write('AI course generator: off')  # Not an error: the site works without it.
+            return
         old=signal.getsignal(signal.SIGTERM)
         def stop(signum,frame):
             raise KeyboardInterrupt()
@@ -24,6 +25,10 @@ class Command(BaseCommand):
         try:
             with worker_lock():
                 recover()
+                if getattr(settings,'LEARNING_WEB_SEARCH_ENABLED',False) and settings.LEARNING_SEARCH_PROVIDER=='docs' and not options['once']:
+                    from learning.search import outdated, refresh_all
+                    refresh_all(outdated(),report=self.stdout.write)
+                self.stdout.write('AI course generator: ready')
                 while True:
                     worked=process_one()
                     if options['once']:

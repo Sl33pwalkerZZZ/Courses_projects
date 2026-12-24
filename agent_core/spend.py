@@ -4,10 +4,14 @@ AGENT_MVP_BUDGET = {'authorization': 'owner note/date', 'usd': 1.0, 'requests': 
 Each attempt is reserved durably before network I/O. An unknown outcome keeps its full
 ceiling for ever: nothing here refunds, resets or touches the exhausted A1 ledger.
 """
+from datetime import timedelta
+import json
+from pathlib import Path
 import time
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Sum
+from django.utils import timezone
 from .feasibility import ProofError
 from .models import AgentSpend
 from .providers.base import ProviderError
@@ -19,8 +23,30 @@ MAX_USD = 5             # Hard ceiling even for a mistyped configuration.
 NOT_BILLED = {429}      # As in A1, any other failure keeps its reservation as unknown usage.
 
 
-def authorization():
-    value = getattr(settings, 'AGENT_MVP_BUDGET', None)
+def save_grant(path, name, usd, requests, *, model=None, web_search=False, usd_per_day=None):
+    """Record the owner's explicit spending limit. No credential is written."""
+    grant = {'enabled': True, 'budget': {'authorization': name, 'usd': usd, 'requests': requests}, 'web_search': web_search}
+    if model:
+        grant['model'] = model
+    if usd_per_day is not None:
+        if not 0 < usd_per_day <= MAX_USD:
+            raise ProofError('agent_live_disabled')
+        grant['usd_per_day'] = usd_per_day
+    authorization(grant['budget'])  # Validates the ceiling before anything is saved.
+    Path(path).write_text(json.dumps(grant, ensure_ascii=False, indent=1), encoding='utf-8')
+
+
+def switch_grant(path, enabled):
+    path = Path(path)
+    if not path.is_file():
+        return False
+    grant = json.loads(path.read_text(encoding='utf-8'))
+    path.write_text(json.dumps({**grant, 'enabled': enabled}, ensure_ascii=False, indent=1), encoding='utf-8')
+    return True
+
+
+def authorization(value=None):
+    value = value or getattr(settings, 'AGENT_MVP_BUDGET', None)
     try:
         name, usd, requests = value['authorization'], value['usd'], value['requests']
         if (not isinstance(name, str) or not 3 <= len(name) <= 80 or not 0 < float(usd) <= MAX_USD
@@ -31,12 +57,17 @@ def authorization():
         raise ProofError('agent_live_disabled') from None
 
 
+def spent(rows):
+    """(settled, uncertain) nano-USD; an unknown outcome counts with its full ceiling."""
+    return (rows.filter(status='accounted').aggregate(v=Sum('cost'))['v'] or 0,
+            rows.filter(status__in=['reserved', 'unknown']).aggregate(v=Sum('cost_bound'))['v'] or 0)
+
+
 def usage():
     """Reserved ceilings plus settled cost for the active authorization."""
     name, cost_limit, request_limit = authorization()
     rows = AgentSpend.objects.filter(authorization=name)
-    open_cost = rows.filter(status__in=['reserved', 'unknown']).aggregate(v=Sum('cost_bound'))['v'] or 0
-    settled = rows.filter(status='accounted').aggregate(v=Sum('cost'))['v'] or 0
+    settled, open_cost = spent(rows)
     return {'authorization': name, 'requests': rows.count(), 'request_limit': request_limit,
             'cost': settled, 'uncertain': open_cost, 'cost_limit': cost_limit}
 
@@ -88,6 +119,11 @@ class MvpBudget:
                 raise ProofError('budget_requests')
             if used['cost'] + used['uncertain'] + cost_bound > used['cost_limit']:
                 raise ProofError('budget_cost')
+            daily = getattr(settings, 'AGENT_USER_USD_PER_DAY', None)
+            if daily is not None:
+                today = AgentSpend.objects.filter(run__owner=self.run.owner_id, created_at__gte=timezone.now() - timedelta(days=1))
+                if sum(spent(today)) + cost_bound > int(float(daily) * 10**9):
+                    raise ProofError('budget_day')
             return AgentSpend.objects.create(run=self.run, authorization=used['authorization'], model=model,
                 input_bound=input_bound, output_bound=output_bound, cost_bound=cost_bound)
 

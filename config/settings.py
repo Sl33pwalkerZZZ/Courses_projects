@@ -47,6 +47,8 @@ INSTALLED_APPS = [
     'reviews',
     'quizzes',
     'studio',
+    'agent_core',
+    'learning',
 ]
 
 AUTH_USER_MODEL = 'users.User'
@@ -168,3 +170,8 @@ MAILERS = {
 # Deployment approval gate: keep disabled until reviewed migrations are applied.
 CERTIFICATES_ENABLED = False
 CERTIFICATE_PUBLIC_ORIGIN = ""
+
+# AI course generator: staff only, off without a private grant file.
+from .generator import generator_settings
+
+globals().update(generator_settings(BASE_DIR))
