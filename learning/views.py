@@ -14,7 +14,7 @@ from studio.permissions import instructor
 from . import engine, importer, jobs, plans
 from .models import LearningBlockAttempt, LearningPlan
 from .presentation import capabilities, draft_unit_data, plan_data, plan_summary, suggestion_data, unit_data
-from .protocol import LANGUAGES, LEVELS, MAX_UNITS, ProtocolError, unit_content
+from .protocol import LANGUAGES, LEVELS, MAX_UNITS, ProtocolError, media_of, unit_content
 from .sources import KINDS as SOURCE_KINDS, Source
 
 
@@ -306,7 +306,8 @@ class DraftUnit(LearningView):
             allowed = {i for v in unit.versions.all() for i in v.content['sources']}
             excerpts = {s.pk: '\n'.join(f.text for f in s.fragments.all())
                         for s in Source.objects.filter(pk__in=allowed).prefetch_related('fragments')}
-            content, grading = unit_content(data['content'], excerpts=excerpts, trusted_author=True)
+            media = {i: item for v in unit.versions.all() for i, item in media_of(v.content).items()}
+            content, grading = unit_content(data['content'], excerpts=excerpts, media=media, trusted_author=True)
             plans.save_unit(unit, content, grading, origin='edit')
         return Response(draft_unit_data(self.unit(pk, key)))
 

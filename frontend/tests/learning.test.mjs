@@ -112,7 +112,11 @@ const plan = { id: 'p1', kind: 'personal', status: 'proposed', goal: 'Python', m
 for (const lang of locales) test(`review, lessons, blocks and Tutor render without missing texts in ${lang}`, async () => {
   const blocks = [{ id: 'b01', type: 'explanation', title: 'Ввод', text: 'Абзац.\n\nВторой.' }, { id: 'b02', type: 'code_example', title: '', text: '', code: '<script>alert(1)</script>', code_language: 'python' },
     { ...previewBlocks({ blocks: [quiz] })[0], id: 'b03', explanation: undefined, evidence: undefined }, { id: 'b04', type: 'practice', title: 'Практика', text: 'Сделайте', steps: ['Первый шаг'] },
-    { id: 'b05', type: 'resource', title: '', text: 'Подробнее', source_id: 's1' }, { id: 'b06', type: 'feedback', title: 'Итог', text: 'Готово' }]
+    { id: 'b05', type: 'resource', title: '', text: 'Подробнее', source_id: 's1' }, { id: 'b06', type: 'feedback', title: 'Итог', text: 'Готово' },
+    { id: 'b07', type: 'diagram', title: 'Путь модели', text: '', steps: ['Tripo: создаёт модель', 'Импорт в Unity'] },
+    { id: 'b08', type: 'image', title: '', text: 'Окно', source_id: 'image-1', media: { kind: 'image', url: 'https://raw.githubusercontent.com/a/b/HEAD/x.png', page: 'https://github.com/a/b', title: 'Scene view', credit: 'a/b, MIT' } },
+    { id: 'b09', type: 'video', title: '', text: 'Смотрите импорт', source_id: 'video-1', media: { kind: 'video', url: 'https://www.youtube.com/watch?v=abcdefghijk', page: 'https://www.youtube.com/watch?v=abcdefghijk', title: 'Import', credit: 'Channel', minutes: 9, published: '2026-05' } },
+    { id: 'b10', type: 'image', title: '', text: 'Нет', source_id: 'image-2', media: { kind: 'image', url: 'javascript:alert(1)', page: 'x', title: 'x', credit: 'x' } }]
   const html = (await Promise.all([
     render(lang, createElement(modules.review.default, { plan, base: '/x/', action: idle, onChange() {} })),
     render(lang, createElement(modules.review.default, { plan: { ...plan, status: 'active' }, base: '/x/', action: idle, onChange() {} })),
@@ -132,5 +136,8 @@ for (const lang of locales) test(`review, lessons, blocks and Tutor render witho
   assert.match(html, /&lt;script&gt;/)
   assert.match(html, /href="https:\/\/docs\.python\.org\/3\/"[^>]*rel="noopener noreferrer"/)
   assert.match(html, /href="\/learn\/p1\/units\/u01"/); assert.match(html, /href="\/learn\/p1"/)
+  assert.match(html, /<strong>Tripo<\/strong><span>создаёт модель<\/span>/)
+  assert.match(html, /i\.ytimg\.com\/vi\/abcdefghijk/)
+  assert.doesNotMatch(html, /<iframe|javascript:alert/)
   assert.match(html, /aria-live="polite"/)
 })

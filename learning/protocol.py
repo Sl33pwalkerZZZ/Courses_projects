@@ -14,7 +14,8 @@ UNIT_VERSION = 'learning-unit/v1'
 CURRICULUM_VERSION = 'learning-curriculum/v1'
 LANGUAGES = ('ru', 'kk', 'en')
 LEVELS = ('beginner', 'intermediate', 'advanced')
-BLOCK_TYPES = ('explanation', 'code_example', 'quiz', 'practice', 'resource', 'feedback')
+BLOCK_TYPES = ('explanation', 'code_example', 'quiz', 'practice', 'resource', 'feedback', 'diagram', 'image', 'video')
+VISUALS = ('diagram', 'image', 'video')
 QUESTION_TYPES = ('single', 'multiple', 'short')
 PRACTICE_KINDS = ('quiz', 'exercise', 'project')
 MAX_UNITS = 20
@@ -112,7 +113,7 @@ BLOCK = obj({
 }, ['type'])
 UNIT = obj({
     'title': text(160, 3), 'language': text(2, enum=list(LANGUAGES)),
-    'objectives': array(text(240, 5), 5, 1), 'blocks': array(BLOCK, 16, 4),
+    'objectives': array(text(240, 5), 5, 1), 'blocks': array(BLOCK, 20, 4),
     'source_ids': SOURCE_IDS, 'warnings': array(text(400, 5), 6),
 }, ['title', 'language', 'objectives', 'blocks'])
 
@@ -187,9 +188,11 @@ FIELDS = {  # Fields meaningful for each block type; anything else is refused, n
     'explanation': {'title', 'text'}, 'code_example': {'title', 'text', 'code', 'code_language'},
     'quiz': {'title', 'text', 'question_type', 'choices', 'answers', 'explanation', 'evidence', 'source_id'},
     'practice': {'title', 'text', 'steps'}, 'resource': {'title', 'text', 'source_id'}, 'feedback': {'title', 'text'},
+    'diagram': {'title', 'text', 'steps'}, 'image': {'title', 'text', 'source_id'}, 'video': {'title', 'text', 'source_id'},
 }
 
 
+MEDIA = ('kind', 'url', 'page', 'title', 'credit', 'minutes', 'published')
 HABIT = {'question_type', 'evidence', 'source_id', 'code_language'}  # Carry no teaching text on their own.
 
 
@@ -280,13 +283,13 @@ def _shuffled(choices, seed):
     return sorted(choices, key=lambda c: hashlib.sha256((seed + c['text']).encode()).hexdigest())
 
 
-def block_content(block, block_id, *, excerpts, unit_text, path='$', trusted_author=False):
-    """Return (public, grading or None) for a schema-checked block."""
+def block_content(block, block_id, *, excerpts, unit_text, media=None, path='$', trusted_author=False):
+    """Return (public, grading or None) for a schema-checked block. media: {id: picture or video found by the server}."""
     kind = block['type']
     extra = {k for k, v in block.items() if v not in ('', [], None)} - FIELDS[kind] - {'type'}
     errors = [f'{path}.{k}: {kind} has no such field; delete it or move its content to a fitting block' for k in sorted(extra)]
     title, body = block.get('title', '').strip(), block.get('text', '').strip()
-    if kind != 'code_example' and kind != 'resource' and not body:
+    if kind not in ('code_example', 'resource', *VISUALS) and not body:
         errors.append(f'{path}.text: required')
     errors += _no_urls([title, body, block.get('explanation', ''), *block.get('steps', [])], path)
     public, grading = {'id': block_id, 'type': kind, 'title': title, 'text': body}, None
@@ -298,6 +301,16 @@ def block_content(block, block_id, *, excerpts, unit_text, path='$', trusted_aut
         if not block.get('steps'):
             errors.append(f'{path}.steps: step-by-step instructions required')
         public['steps'] = [s.strip() for s in block.get('steps', [])]
+    elif kind == 'diagram':
+        steps = [s.strip() for s in block.get('steps', []) if s.strip()]
+        if not 2 <= len(steps) <= 8 or any(len(s) > 200 for s in steps):
+            errors.append(f'{path}.steps: 2-8 stages in order, up to 200 characters each, for example "Name: what happens"')
+        public['steps'] = steps
+    elif kind in ('image', 'video'):
+        item = (media or {}).get(block.get('source_id'))
+        if item is None or item['kind'] != kind:
+            raise ProtocolError('sources_unknown', [f'{path}.source_id: must be {kind}_id returned by a tool in this run; otherwise delete the block'])
+        public.update(source_id=block['source_id'], media={k: item[k] for k in MEDIA if k in item})
     elif kind == 'resource':
         if block.get('source_id') not in excerpts:
             raise ProtocolError('sources_unknown', [f'{path}.source_id: must be a source read in this run'])
@@ -331,7 +344,7 @@ def block_content(block, block_id, *, excerpts, unit_text, path='$', trusted_aut
     return public, grading
 
 
-def unit_content(submission, *, excerpts, trusted_author=False):
+def unit_content(submission, *, excerpts, media=None, visual=False, trusted_author=False):
     """excerpts: {source_id: text actually read}. Returns (content, grading_by_block)."""
     require(UNIT, submission)
     blocks = submission['blocks']
@@ -345,6 +358,7 @@ def unit_content(submission, *, excerpts, trusted_author=False):
         (prose < 500, f'explanations must teach the topic: 500+ characters required, got {prose}'),
         (count['quiz'] < 1, 'at least one quiz block required'),
         (count['practice'] < 1, 'at least one practice block required'),
+        (visual and not any(count[k] for k in VISUALS), 'at least one diagram, image or video block required'),
         (blocks[0]['type'] != 'explanation', 'the first block must be an explanation')] if bad]
     if quality:
         raise ProtocolError('quality_low', quality)
@@ -353,7 +367,7 @@ def unit_content(submission, *, excerpts, trusted_author=False):
     public, grading, problems, code, unproved = [], {}, [], 'schema_invalid', set()
     for index, block in enumerate(blocks):
         try:
-            item, key = block_content(block, f'b{index + 1:02d}', excerpts=excerpts, unit_text=unit_text,
+            item, key = block_content(block, f'b{index + 1:02d}', excerpts=excerpts, unit_text=unit_text, media=media,
                                       path=f'$.blocks[{index}]', trusted_author=trusted_author)
             public.append(item)
             if key:
@@ -366,16 +380,20 @@ def unit_content(submission, *, excerpts, trusted_author=False):
     if unproved and len(unproved) == len(problems) and grading:
         # An unproved question is refused, not the whole lesson, as long as a proved one remains.
         try:
-            return unit_content({**submission, 'blocks': [b for i, b in enumerate(blocks) if i not in unproved]}, excerpts=excerpts)
+            return unit_content({**submission, 'blocks': [b for i, b in enumerate(blocks) if i not in unproved]}, excerpts=excerpts, media=media)
         except ProtocolError:
             pass  # Too little is left; ask for a correction.
     if problems:
         raise ProtocolError(code, problems)
-    used = {b['source_id'] for b in public if b.get('source_id')} | {g['source_id'] for g in grading.values() if g['source_id']}
+    used = {b['source_id'] for b in public if b.get('source_id') and 'media' not in b} | {g['source_id'] for g in grading.values() if g['source_id']}
     sources = list(dict.fromkeys([*submission.get('source_ids', []), *sorted(used)]))
     return ({'schema_version': UNIT_VERSION, 'language': submission['language'], 'title': submission['title'].strip(),
              'objectives': [o.strip() for o in submission['objectives']], 'sources': sources,
              'warnings': submission.get('warnings', []), 'blocks': public}, grading)
+
+
+def media_of(content):
+    return {b['source_id']: b['media'] for b in content['blocks'] if 'media' in b}
 
 
 def to_submission(content, grading):

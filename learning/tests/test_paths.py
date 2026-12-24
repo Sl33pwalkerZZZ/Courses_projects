@@ -8,6 +8,7 @@ from django.test import override_settings
 from django.utils import timezone
 
 from agent_core.models import AgentRun
+from agent_core.policy import POLICIES
 from agent_core.providers.base import ProviderError
 from agent_core.state import claim, finish, recover
 from learning import jobs, protocol, sources
@@ -17,6 +18,8 @@ from learning.tasks import build_task
 from progress.models import Enrollment, LessonProgress
 from .base import DRAFTS, PATHS, LearningCase, Scripted
 from .test_protocol import lesson
+
+PLAN_STEPS, UNIT_STEPS = POLICIES['path_plan'].model_calls, POLICIES['path_unit'].model_calls
 
 SEARCH = [('get_learning_brief', {}), ('search_published_courses', {'query': 'Python'}), ('search_sources', {'query': 'Python'})]
 
@@ -213,14 +216,14 @@ class AgentRunTests(LearningCase):
         proposal = {'title': 'Python с нуля', 'description': 'Короткая программа по основам языка.', 'objectives': ['Писать простые программы'],
                     'units': [{'title': 'Первая программа', 'summary': 'Запускаем первую программу.', 'objectives': ['Вывести текст'],
                                'minutes': 30, 'practice': 'exercise', 'source_ids': ['py-01-start']}]}
-        research = [('search_sources', {'query': f'python тема {i}'}) for i in range(4)]
+        research = [('search_sources', {'query': f'python тема {i}'}) for i in range(PLAN_STEPS - 4)]
         writer = Scripted(*SEARCH[:2], *research, ('propose_curriculum', {}), ('propose_curriculum', proposal))
         plan = self.create(provider=writer)
-        self.assertEqual(writer.required, [None] * 6 + ['propose_curriculum'] * 2)
+        self.assertEqual(writer.required, [None] * (PLAN_STEPS - 2) + ['propose_curriculum'] * 2)
         self.assertEqual((plan.status, plan.error), ('proposed', ''))
 
     def test_curriculum_is_not_forced_without_any_source(self):
-        writer = Scripted(SEARCH[1], *[('search_sources', {'query': f'квазар{i}'}) for i in range(7)])
+        writer = Scripted(SEARCH[1], *[('search_sources', {'query': f'квазар{i}'}) for i in range(PLAN_STEPS - 1)])
         self.assertEqual(self.create(provider=writer).error, 'iteration_limit')
         self.assertEqual(set(writer.required), {None})
 
@@ -233,7 +236,7 @@ class AgentRunTests(LearningCase):
     def test_retry_of_failed_unit_uses_remaining_steps_to_correct_the_quiz(self):
         plan = self.confirmed(work=False)
         read = ('read_source', {'source_id': 'py-01-start'})
-        self.work(Scripted(*[read] * 8))
+        self.work(Scripted(*[read] * UNIT_STEPS))
         self.assertEqual(self.unit(plan).error, 'iteration_limit')
         retry = self.api(plan.owner).post(self.url(plan, 'units/u01/prepare/'),
                                           {'idempotency_key': str(uuid.uuid4())}, format='json')
@@ -251,6 +254,12 @@ class AgentRunTests(LearningCase):
         unit = self.unit(plan)
         self.assertEqual((unit.status, unit.error, unit.versions.count()), ('ready', '', 1))
         self.assertEqual(unit.current.content['blocks'][2]['verification'], 'lesson')
+
+    def test_lesson_writer_sees_what_the_learner_wrote_about_the_situation(self):
+        self.confirmed(work=False, notes='Моя игра в Unity выглядит слабо')
+        writer = Scripted(('get_unit_brief', {}), ('submit_unit', lesson(source_ids=[])))
+        self.work(writer)
+        self.assertIn('Моя игра в Unity выглядит слабо', writer.seen[1])
 
     def test_repeated_rejected_lesson_is_answered_with_its_problems(self):
         plan = self.confirmed(work=False)
@@ -283,10 +292,10 @@ class AgentRunTests(LearningCase):
 
     def test_course_unit_reserves_a_submission_and_correction_after_research(self):
         plan = self.confirmed(course=True, work=False)
-        search = [('search_sources', {'query': f'Тема {i}'}) for i in range(5)]
+        search = [('search_sources', {'query': f'Тема {i}'}) for i in range(UNIT_STEPS - 3)]
         writer = Scripted(('get_unit_brief', {}), *search, ('submit_unit', {}), ('submit_unit', lesson(source_ids=[])))
         self.work(writer)
-        self.assertEqual(writer.required, [None] * 6 + ['submit_unit'] * 2)
+        self.assertEqual(writer.required, [None] * (UNIT_STEPS - 2) + ['submit_unit'] * 2)
         self.assertEqual(self.unit(plan).status, 'ready')
 
     def test_large_rejected_drafts_leave_room_for_the_latest_correction(self):
@@ -295,6 +304,7 @@ class AgentRunTests(LearningCase):
         draft['blocks'][0]['text'] = 'Материал занятия. ' * 200
         draft['blocks'][1]['text'] = 'Подробный пример. ' * 200
         draft['blocks'][2]['evidence'] = 'Цитата отсутствует в тексте.'
+        draft['blocks'] += [dict(draft['blocks'][1]) for _ in range(6)]  # Two such drafts exceed the context.
         invalid_schema = {**draft, 'unexpected_field': True}
         writer = Scripted(('get_unit_brief', {}), ('submit_unit', invalid_schema),
                           ('submit_unit', draft), ('submit_unit', lesson(source_ids=[])))

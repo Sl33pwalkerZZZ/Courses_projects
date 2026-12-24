@@ -108,6 +108,20 @@
 .arch-code pre { margin: 0; padding: 18px; overflow-x: auto; border: 1px solid var(--v2-border); border-radius: var(--v2-radius-control); background: var(--v2-canvas); }
 .arch-code code { font: 400 .9375rem/1.65 var(--v2-font-code); white-space: pre; }
 .arch-code figcaption { margin-block-start: 6px; color: var(--v2-text-muted); font-size: .8125rem; }
+.arch-diagram { display: grid; gap: 28px; max-width: 640px; margin: 12px 0 0; padding: 0; list-style: none; counter-reset: stage; }
+.arch-diagram li { position: relative; display: grid; gap: 4px; padding: 14px 18px 14px 56px; border: 1px solid var(--v2-control-border); border-radius: var(--v2-radius-control); background: var(--v2-surface); line-height: 1.5; counter-increment: stage; }
+.arch-diagram li::before { content: counter(stage); position: absolute; inset-block-start: 14px; inset-inline-start: 18px; min-width: 24px; color: var(--v2-link); font-weight: 700; }
+.arch-diagram li:not(:last-child)::after { content: ''; position: absolute; inset-block-end: -21px; inset-inline-start: 24px; width: 10px; height: 10px; border: solid var(--v2-control-border); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.arch-media { margin: 12px 0 0; max-width: 760px; }
+.arch-media > img { display: block; max-width: 100%; max-height: 520px; height: auto; border: 1px solid var(--v2-border); border-radius: var(--v2-radius-control); background: #fff; }
+.arch-media figcaption { margin-block-start: 10px; }
+.arch-media figcaption p { margin-block: 0 4px; }
+.arch-video { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--v2-radius-control); background: #000; }
+.arch-video :is(iframe, button, img) { display: block; width: 100%; height: 100%; padding: 0; border: 0; }
+.arch-video button { position: relative; background: none; cursor: pointer; }
+.arch-video img { object-fit: cover; }
+.arch-video button:focus-visible { outline: 3px solid var(--v2-link); outline-offset: -3px; }
+.arch-video button > span { position: absolute; inset: 0; display: grid; place-items: center; width: 64px; height: 64px; margin: auto; border-radius: 50%; background: rgb(0 0 0 / .78); color: #fff; }
 .arch-complete { margin-block: 32px; }
 .arch-complete .v2-button { margin-block-start: 8px; }
 .arch-tutor { margin-block-start: 40px; padding-block-start: 28px; border-block-start: 1px solid var(--v2-control-border); }

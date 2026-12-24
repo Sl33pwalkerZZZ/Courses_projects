@@ -51,6 +51,13 @@ def convert(unit, language):
                 parts.append(paragraph(plain(block['text'])))
             parts.append(paragraph(block['code']))
             notes.append('code_as_text')
+        elif kind == 'diagram':
+            heading(block['title'] or labels['material'])
+            parts.append(paragraph('\n'.join([plain(block['text']), *(f'{i}. {plain(s)}' for i, s in enumerate(block['steps'], 1))])))
+        elif kind in ('image', 'video'):
+            media = block['media']  # Studio lessons show the link; the author may upload an own file instead.
+            parts.append(paragraph('\n'.join([plain(block['text']), f"{media['title']} ({media['credit']}) — {media['page']}"])))
+            notes.append('media_as_link')
         elif kind == 'resource':
             source = Source.objects.filter(pk=block['source_id']).first()
             parts.append(paragraph(' — '.join(v for v in (block['title'] or (source.title if source else ''), block['text'],

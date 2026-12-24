@@ -311,6 +311,8 @@ def main():
             elif settings.LEARNING_WEB_SEARCH_ENABLED:
                 from learning.search import outdated, refresh_all
                 refresh_all(outdated())  # A site that does not answer keeps its previous catalog.
+            if not environment_value('YOUTUBE_API_KEY'):
+                print('Videos in lessons are off: add YOUTUBE_API_KEY to the local .env file (see README)')
         start(root, args)
 
 

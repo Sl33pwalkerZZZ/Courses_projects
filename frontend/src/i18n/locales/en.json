@@ -63,6 +63,9 @@
       "search_sources": "Searching permitted sources",
       "read_source": "Reading a source",
       "search_web": "Web search on approved sites",
+      "find_ai_tools": "Search for AI tools",
+      "search_images": "Search for pictures",
+      "search_videos": "Search for videos without advertising",
       "propose_curriculum": "Preparing the programme",
       "get_unit_brief": "Reading the lesson plan",
       "submit_unit": "Checking and saving the lesson",
@@ -264,7 +267,17 @@
       "quiz": "Check",
       "practice": "Practice",
       "resource": "Source",
-      "feedback": "Summary"
+      "feedback": "Summary",
+      "diagram": "Diagram",
+      "image": "Picture",
+      "video": "Video"
+    },
+    "media": {
+      "imageSource": "Image source",
+      "videoSource": "Open on YouTube",
+      "imageFailed": "The picture did not load. Open it with the link below.",
+      "play": "Watch the video: {{title}}",
+      "minutes": "{{count}} min"
     },
     "code": "Code",
     "codeNotRun": "The code is only shown; the platform does not run it.",
@@ -344,6 +357,7 @@
       "counts": "questions: {{questions}}, assignments: {{assignments}}",
       "notes": {
         "code_as_text": "Code becomes plain lesson text.",
+        "media_as_link": "Pictures and videos become links.",
         "short_as_assignment": "Short-answer questions become manually reviewed assignments.",
         "key_without_source": "Some answers are not proved by a source: check them.",
         "no_sources": "The lesson has no external sources.",

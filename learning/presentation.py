@@ -3,7 +3,7 @@ from django.conf import settings
 
 from . import engine
 from .models import AgentApproval, RunSource, Source
-from .protocol import to_submission
+from .protocol import media_of, to_submission
 
 
 def source_data(source):
@@ -101,7 +101,7 @@ def draft_unit_data(unit):
     """Instructor view of an own draft: editable submission including answer keys."""
     data = {**unit_summary(unit), 'content': None, 'sources': []}
     if unit.current_id:
-        data.update(content=to_submission(unit.current.content, unit.current.grading),
+        data.update(content=to_submission(unit.current.content, unit.current.grading), media=media_of(unit.current.content),
                     verification={b['id']: b['verification'] for b in unit.current.content['blocks'] if b['type'] == 'quiz'},
                     sources=sources_for(unit.current.content['sources']))
     return data

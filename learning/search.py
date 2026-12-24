@@ -14,6 +14,7 @@ from urllib.parse import quote, urlencode
 from django.conf import settings
 
 from agent_core.lexical import query_terms, score, tokens
+from .toolbox import TOOLS
 from .web import WebError, allowed_url, download
 
 INDEX_LIMIT = 8_000_000
@@ -21,6 +22,8 @@ INDEX_TYPES = {'application/json', 'application/javascript', 'text/javascript', 
                'text/markdown', 'text/plain'}
 UNITY_VERSION = '6000.7'  # What docs.unity.com serves as "current"; 7000.0 is listed but is not the default yet.
 MARKDOWN_LINK = re.compile(r'^\s*- \[([^\]]+)\]\(([^)\s]+)\)(?::\s*(.*))?$', re.MULTILINE)
+VERSION = re.compile(r'/(draft|20\d\d-\d\d-\d\d)/')  # Only the latest dated edition of a page is useful.
+MAX_PARTS = 12
 LOCATION = re.compile(r'<loc>([^<]+)</loc>')
 
 # Names that select a site. Long ones also match inflected forms ("Unity-де", "блендере"); short ones match exactly.
@@ -122,6 +125,31 @@ CATALOGS = {'python': sphinx('https://docs.python.org/3/'), 'blender': sphinx('h
             'web': mdn, 'unity': unity, 'unreal': unreal, 'roblox': roblox}
 
 
+def optional(url, fetch):
+    try:
+        return text_of(url, fetch)
+    except WebError:  # One missing part must not cost the whole catalog.
+        return ''
+
+
+def tool_pages(tool):
+    def catalog(fetch):
+        if 'pages' in tool:
+            return [(url, title, '', summary) for url, title, summary in tool['pages']]
+        root, main = 'https://' + tool['llms'].split('/')[2], text_of(tool['llms'], fetch)
+        parts = [url for _, url, _ in MARKDOWN_LINK.findall(main) if url.startswith(root) and url.endswith('/llms.txt')]
+        rows = [row for text in [main, *(optional(url, fetch) for url in parts[:MAX_PARTS])] for row in markdown_links(text, root, '/')]
+        versions = {m[1] for row in rows if (m := VERSION.search(row[0]))}
+        return [row for row in rows if not (m := VERSION.search(row[0])) or m[1] == max(versions - {'draft'}, default='')]
+    return catalog
+
+
+for _tool in TOOLS:
+    CATALOGS[_tool['id']] = tool_pages(_tool)
+    ALIASES[_tool['id']] = tuple(_tool['aliases'])
+    FIRST_STEPS[_tool['id']] = _tool.get('start', [])
+
+
 # -- local index -----------------------------------------------------------------------------------
 def connect():
     link = sqlite3.connect(settings.LEARNING_SEARCH_INDEX, timeout=10)
@@ -207,11 +235,14 @@ def first_steps(site, limit):
     with closing(connect()) as link:
         rows = [link.execute('SELECT url, title, headings, body, site FROM pages WHERE site = ? AND url LIKE ? '
                              'ORDER BY length(url) LIMIT 1', [site, '%' + end]).fetchone() for end in FIRST_STEPS[site]]
+        if not any(rows):  # The published order of a tool's pages starts with the main ones.
+            rows = link.execute('SELECT url, title, headings, body, site FROM pages WHERE site = ? ORDER BY rowid LIMIT ?',
+                                [site, limit]).fetchall()
     return [page(*row) for row in rows if row][:limit]
 
 
 def page(url, title, headings, body, site):
-    return found(url, title, body if site == 'unity' else headings)  # Sphinx bodies are bags of word stems.
+    return found(url, title, headings if site in ('python', 'blender') else body or headings)  # Sphinx bodies are bags of word stems.
 
 
 def found(url, title, snippet):

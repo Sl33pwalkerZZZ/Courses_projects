@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, Play } from 'lucide-react'
 import api from '../../api'
 import Button from '../ui/Button'
 import { useLearningAction } from '../../hooks/useLearning'
@@ -83,7 +83,43 @@ function PracticeBlock({ block, result, submitUrl, version, onResult, onHelp, he
   </form>
 }
 
-export default function LessonBlocks({ blocks, sources, attempts = {}, submitUrl, version, onResult, onHelp, helpBusy }) {
+// "Name: what happens" becomes a named stage; a plain sentence stays a sentence.
+export function DiagramBlock({ block }) {
+  return <><Paragraphs text={block.text} /><ol className="arch-diagram">{block.steps.map((step, index) => {
+    const [, name, text] = step.match(/^([^:]{2,48}):\s+(.+)$/s) || []
+    return <li key={index}>{name ? <><strong><Inline text={name} /></strong><span><Inline text={text} /></span></> : <span><Inline text={step} /></span>}</li>
+  })}</ol></>
+}
+
+function MediaCredit({ media, note }) {
+  const { t } = useTranslation()
+  return <small>{note && `${note} · `}{media.credit} · <a href={media.page} target="_blank" rel="noopener noreferrer">{t(`architect.media.${media.kind}Source`)}<ExternalLink size={13} aria-hidden="true" /><span className="sr-only"> {t('architect.newTab')}</span></a></small>
+}
+
+export function ImageBlock({ block, media }) {
+  const { t } = useTranslation()
+  const [failed, setFailed] = useState(false)
+  if (!/^https:\/\//.test(media?.url || '')) return <Paragraphs text={block.text} />
+  return <figure className="arch-media">{failed ? <p className="arch-muted">{t('architect.media.imageFailed')}</p>
+    : <img src={media.url} alt={media.title} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
+    <figcaption><Paragraphs text={block.text || media.title} /><MediaCredit media={media} /></figcaption></figure>
+}
+
+// Nothing is requested from the player until the student presses the button.
+export function VideoBlock({ block, media }) {
+  const { t, i18n } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const id = media?.url?.match(/^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/)?.[1]
+  if (!id) return <Paragraphs text={block.text} />
+  const facts = [media.minutes && t('architect.media.minutes', { count: media.minutes }), media.published?.slice(0, 4)].filter(Boolean).join(' · ')
+  return <figure className="arch-media arch-media--video"><div className="arch-video">{open
+    ? <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&hl=${i18n.language?.slice(0, 2)}`} title={media.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+    : <button type="button" onClick={() => setOpen(true)} aria-label={t('architect.media.play', { title: media.title })}>
+      <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" referrerPolicy="no-referrer" /><span aria-hidden="true"><Play size={26} /></span></button>}</div>
+    <figcaption><p><strong>{media.title}</strong></p><Paragraphs text={block.text} /><MediaCredit media={media} note={facts} /></figcaption></figure>
+}
+
+export default function LessonBlocks({ blocks, sources, media, attempts = {}, submitUrl, version, onResult, onHelp, helpBusy }) {
   const { t } = useTranslation()
   return blocks.map(block => {
     const source = sources?.find(item => item.id === block.source_id)
@@ -92,7 +128,8 @@ export default function LessonBlocks({ blocks, sources, attempts = {}, submitUrl
       {block.type !== 'code_example' && <p className="arch-block-kind">{t(`architect.block.${block.type}`)}</p>}
       {block.title && <h2><Inline text={block.title} /></h2>}
       {block.type === 'quiz' ? <QuizBlock {...shared} /> : block.type === 'practice' ? <PracticeBlock {...shared} />
-        : block.type === 'resource' ? <p><Inline text={block.text} /> {source?.url && <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}<ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> {t('architect.newTab')}</span></a>}</p>
+        : block.type === 'diagram' ? <DiagramBlock block={block} /> : block.type === 'image' ? <ImageBlock block={block} media={block.media || media?.[block.source_id]} />
+        : block.type === 'video' ? <VideoBlock block={block} media={block.media || media?.[block.source_id]} /> : block.type === 'resource' ? <p><Inline text={block.text} /> {source?.url && <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}<ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> {t('architect.newTab')}</span></a>}</p>
           : <><Paragraphs text={block.text} /><CodeBlock code={block.code} language={block.code_language} /></>}
     </section>
   })

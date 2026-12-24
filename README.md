@@ -97,13 +97,15 @@ Private/public media roots разделены; production ingress должен �
 
 **LIVE** тратит деньги, поэтому требует явного лимита. Ключи хранятся в локальном `.env`:
 
-- `OPENAI_API_KEY` — программы и занятия, модель `gpt-4.1-mini`. Указывать модель в `.env` не нужно.
+- `OPENAI_API_KEY` — программы и занятия, модель `gpt-5.4`. Указывать модель в `.env` не нужно.
 - `GROQ_API_KEY` — чаты: помощник и Tutor.
+- `YOUTUBE_API_KEY` — видео в занятиях; необязателен, бесплатен (100 поисков в день). Google Cloud Console → новый проект →
+  включить «YouTube Data API v3» → Credentials → API key, ограничить ключ этим API. Без ключа занятия выходят без видео.
 - `TAVILY_API_KEY` — нужен, только если вместо своего поиска включён Tavily.
 
-Модель генерации задаёт `AGENT_GENERATION_MODEL` в `config/mvp_runtime.py`. OpenAI отключит `gpt-4.1-mini`
-14 января 2027 года, до этой даты её нужно заменить. Вернуть генерацию на Groq можно при выдаче лимита:
-`authorize ... --model openai/gpt-oss-120b`.
+Модель генерации задаёт `AGENT_GENERATION_MODEL` в `config/mvp_runtime.py`. Другую модель можно
+выбрать при выдаче лимита: `authorize ... --model gpt-4.1-mini` (дешевле и слабее, OpenAI отключит её 14 января
+2027 года) или `--model openai/gpt-oss-120b` (Groq).
 
 ```bash
 ./run.sh mvp authorize --name "Иванов, 24.12.2026" --usd 1 --requests 60 --web-search

@@ -86,13 +86,14 @@ def _lesson_source(actor, pk, *, external):
 
 def _fetch_web(source):
     """Turn a found page into really read text, or record that it could not be read."""
-    from .web import WebError, fetch_page
+    from .web import WebError, fetch_page, markdown_copy
     try:
         title, body = fetch_page(source.url)
     except WebError:
         Source.objects.filter(pk=source.pk).update(status='unavailable', retrieved_at=timezone.now())
         return False
-    paragraphs = [p for p in body.split('\n') if len(p) > 60]
+    # Short lines of an HTML page are mostly menus; in a Markdown copy they are commands and steps.
+    paragraphs = [p for p in body.split('\n') if len(p) > (2 if markdown_copy(source.url) else 60)]
     fragments, chunk = [], ''
     for paragraph in paragraphs:
         if chunk and len(chunk) + len(paragraph) > 1200:
@@ -117,7 +118,7 @@ def _fetch_web(source):
     return True
 
 
-def read(actor, source_id, *, external, kinds=KINDS):
+def read(actor, source_id, *, external, kinds=KINDS, limit=EXCERPT):
     """Return (source, fragments, templates), or (None, [], []) when not permitted or unreadable."""
     if source_id.startswith('lesson-') and source_id[7:].isdigit():
         if 'lesson' not in kinds:
@@ -131,7 +132,7 @@ def read(actor, source_id, *, external, kinds=KINDS):
         return None, [], []
     fragments, size = [], 0
     for row in source.fragments.all():
-        if size + len(row.text) + len(row.code) > EXCERPT:
+        if size + len(row.text) + len(row.code) > limit:
             break
         size += len(row.text) + len(row.code)
         fragments.append({'locator': row.locator, 'text': row.text, **({'code': row.code} if row.code else {})})
@@ -156,7 +157,7 @@ def register_web(actor, rows):
         source, created = Source.objects.get_or_create(pk=pk, defaults={
             'kind': 'web', 'title': row['title'], 'url': row['url'], 'owner': actor, 'status': 'discovered',
             'version': hashlib.sha256(row['snippet'].encode()).hexdigest(), 'external_processing': True,
-            'rights': 'Third-party page: cite and link, do not copy', 'retrieved_at': timezone.now()})
+            'rights': row.get('rights', 'Third-party page: cite and link, do not copy'), 'retrieved_at': timezone.now()})
         if not created and source.status == 'unavailable':
             source.status = 'discovered'
             source.save(update_fields=['status'])

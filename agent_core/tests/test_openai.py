@@ -13,6 +13,7 @@ from agent_core import worker
 from agent_core.feasibility import ProofError
 from agent_core.policy import POLICIES
 from agent_core.providers.base import ProviderError
+from agent_core.providers.groq import GroqProvider
 from agent_core.providers.openai import OpenAIProvider
 from agent_core.providers.pricing import verify_pricing
 from .test_groq import TOOLS, reply
@@ -32,8 +33,10 @@ class OpenAIAdapterTests(unittest.TestCase):
         sent = json.loads(request.data)
         self.assertEqual(request.full_url, 'https://api.openai.com/v1/chat/completions')
         self.assertEqual(request.get_header('Authorization'), 'Bearer synthetic-openai')
-        self.assertEqual((sent['model'], sent['store']), ('gpt-4.1-mini', False))
-        self.assertFalse({'reasoning_effort', 'include_reasoning', 'service_tier'} & set(sent))
+        self.assertEqual((sent['model'], sent['store'], sent['reasoning_effort']), ('gpt-5.4', False, 'none'))
+        self.assertFalse({'include_reasoning', 'service_tier'} & set(sent))
+        old = OpenAIProvider(api_key='k', policy=POLICIES['path_unit'], model='gpt-4.1-mini')
+        self.assertNotIn('reasoning_effort', json.loads(old.payload([], TOOLS, 100)))  # It rejects the option.
         self.assertEqual(answer.calls[0].name, 'submit_unit')
 
     def test_empty_balance_is_not_a_rate_limit(self):
@@ -44,6 +47,18 @@ class OpenAIAdapterTests(unittest.TestCase):
                 self.provider(Mock(side_effect=error)).complete([], TOOLS, max_output=100)
             self.assertEqual((caught.exception.code, caught.exception.retry_after),
                              (code, None if code == 'provider_quota' else 4))
+
+    def test_a_long_cyrillic_lesson_fits_but_groq_keeps_its_limits(self):
+        policy = POLICIES['path_unit']
+        text = 'я' * 24000  # About 8000 tokens; escaped by the server it takes 6 bytes per letter.
+        body = json.dumps({'choices': [{'message': {'role': 'assistant', 'content': None, 'tool_calls': [
+            {'id': 'c1', 'type': 'function', 'function': {'name': 'submit_unit', 'arguments': json.dumps({'text': text}, ensure_ascii=False)}}]},
+            'finish_reason': 'tool_calls'}], 'usage': {'prompt_tokens': 10, 'completion_tokens': 8000, 'total_tokens': 8010}})
+        self.assertGreater(len(body), 100000)
+        provider = self.provider(Mock(return_value=BytesIO(body.encode())))
+        self.assertEqual(provider.complete([], TOOLS, max_output=policy.max_output).calls[0].arguments['text'], text)
+        self.assertGreater(provider.max_body, policy.context_bytes)
+        self.assertEqual(GroqProvider(api_key='k', model='openai/gpt-oss-120b', policy=policy).max_output, 3500)
 
     def test_only_the_approved_model(self):
         with self.assertRaises(ProviderError):
@@ -68,7 +83,7 @@ class RoutingTests(SimpleTestCase):
 
     def test_generation_uses_openai_and_chats_stay_on_groq(self):
         for task in ('path_plan', 'path_unit', 'course_plan', 'course_unit'):
-            self.assertEqual(self.pick(task), ('api.openai.com', 'gpt-4.1-mini', 'synthetic-openai'))
+            self.assertEqual(self.pick(task), ('api.openai.com', 'gpt-5.4', 'synthetic-openai'))
         self.assertEqual(self.pick('chat'), ('api.groq.com', 'openai/gpt-oss-20b', 'synthetic-groq'))
         self.assertEqual(self.pick('tutor_help'), ('api.groq.com', 'openai/gpt-oss-120b', 'synthetic-groq'))
         with override_settings(AGENT_GENERATION_MODEL='openai/gpt-oss-120b'):

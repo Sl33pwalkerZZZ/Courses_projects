@@ -1,0 +1,41 @@
+{
+ "about": "AI services and agents used in practice. Add a line to teach the generator a new one: llms = published list of Markdown pages, pages = [address, title, summary] for sites without such a list. MCP servers and skills are not listed here, they are found on GitHub.",
+ "tools": [
+  {"id": "claude", "name": "Claude Code", "kind": "agent", "aliases": ["claude", "клод"], "what": "coding agent that edits a project, runs commands and drives programs through MCP servers, skills and plugins", "llms": "https://code.claude.com/docs/llms.txt", "start": ["/overview", "/mcp", "/skills"]},
+  {"id": "codex", "name": "Codex", "kind": "agent", "aliases": ["codex", "кодекс"], "what": "OpenAI coding agent for terminal, editor, app and cloud; works with MCP servers and skills", "llms": "https://learn.chatgpt.com/docs/llms.txt", "start": ["/quickstart", "/mcp", "/skills"]},
+  {"id": "mcp", "name": "Model Context Protocol", "kind": "connection", "aliases": ["mcp"], "what": "open protocol that lets an agent control a program or read its data", "llms": "https://modelcontextprotocol.io/llms.txt", "start": ["/getting-started/intro", "/connect-local-servers"]},
+  {"id": "skills", "name": "Agent Skills", "kind": "connection", "aliases": ["skills", "скиллы", "скилы"], "what": "open format of reusable instructions that teach an agent a task", "llms": "https://agentskills.io/llms.txt", "start": ["/home", "/what-are-skills"]},
+  {"id": "meshy", "name": "Meshy", "kind": "3d", "aliases": ["meshy"], "what": "3D models from text and images: textures, remesh, rigging, animation; game assets and 3D printing", "llms": "https://docs.meshy.ai/llms.txt", "start": ["/quick-start"]},
+  {"id": "tripo", "name": "Tripo", "kind": "3d", "aliases": ["tripo", "tripo3d", "трипо"], "what": "3D models from text and images: rigging, mesh editing, format conversion; game assets", "llms": "https://developers.tripo3d.ai/llms.txt", "start": ["/introduction", "/quick-start"]},
+  {"id": "varco", "name": "VARCO 3D and VARCO Sound", "kind": "3d", "aliases": ["varco", "варко"], "what": "3D models, rigging, sound effects and music for games; bridges to Unity, Unreal, Blender, Maya; MCP", "pages": [
+    ["https://www.varco.ai/home/en/blog/getting-started", "VARCO: getting started", "first steps"],
+    ["https://www.varco.ai/home/en/blog/2026-07-14-connect-varco-3d-to-codex-or-claude-with-one-prompt", "Connect VARCO 3D to Codex or Claude", "MCP connection to an agent"],
+    ["https://www.varco.ai/home/en/blog/2026-03-19-varco-3d-bridge-for-unity", "VARCO 3D Bridge for Unity", "send generated 3D models to Unity"],
+    ["https://www.varco.ai/home/en/blog/2026-03-19-varco-3d-bridge-for-unreal", "VARCO 3D Bridge for Unreal", "send generated 3D models to Unreal Engine"],
+    ["https://www.varco.ai/home/en/blog/2026-03-19-varco-3d-bridge-for-blender", "VARCO 3D Bridge for Blender", "send generated 3D models to Blender"],
+    ["https://www.varco.ai/home/en/blog/2026-06-05-how-to-apply-varco-3d-fbx-animations-in-unity", "Apply VARCO 3D FBX animations in Unity", "character animation import"],
+    ["https://www.varco.ai/home/en/blog/generating-sound", "VARCO Sound: generating sound", "sound effects"]]},
+  {"id": "elevenlabs", "name": "ElevenLabs", "kind": "voice", "aliases": ["elevenlabs", "eleven"], "what": "voice acting, text to speech, voice cloning, dubbing, sound effects and music", "llms": "https://elevenlabs.io/docs/llms.txt", "start": ["/overview/intro", "/eleven-api/quickstart"]},
+  {"id": "suno", "name": "Suno", "kind": "music", "aliases": ["suno", "суно"], "what": "songs and background music from a description; rights depend on the plan; MCP", "pages": [
+    ["https://help.suno.com/en/categories/550017-making-music", "Suno: making music", "how to create music"],
+    ["https://help.suno.com/en/categories/550145-rights-ownership", "Suno: rights and ownership", "commercial use and licence of songs"],
+    ["https://help.suno.com/en/categories/2817153-suno-mcp", "Suno MCP", "connect Suno to an agent"]]},
+  {"id": "comfyui", "name": "ComfyUI", "kind": "image", "aliases": ["comfyui", "comfy"], "what": "node editor for image, video and texture generation on your own computer", "llms": "https://docs.comfy.org/llms.txt", "start": []},
+  {"id": "scenario", "name": "Scenario", "kind": "image", "aliases": ["scenario"], "what": "game art in one consistent style: concept, sprites, textures, 3D, audio", "llms": "https://docs.scenario.com/llms.txt", "start": []},
+  {"id": "leonardo", "name": "Leonardo.Ai", "kind": "image", "aliases": ["leonardo"], "what": "images, concept art, textures and video for games and design", "llms": "https://docs.leonardo.ai/llms.txt", "start": []},
+  {"id": "recraft", "name": "Recraft", "kind": "image", "aliases": ["recraft"], "what": "vector graphics, icons, logos, illustrations and mockups for design and interface", "llms": "https://www.recraft.ai/docs/llms.txt", "start": []},
+  {"id": "krea", "name": "Krea", "kind": "image", "aliases": ["krea"], "what": "image and video generation, upscaling and real-time editing for design", "llms": "https://www.krea.ai/docs/llms.txt", "start": []},
+  {"id": "stability", "name": "Stability AI", "kind": "image", "aliases": ["stability"], "what": "image generation and editing, 3D and audio models", "llms": "https://docs.stability.ai/llms.txt", "start": []},
+  {"id": "runway", "name": "Runway", "kind": "video", "aliases": ["runway"], "what": "video generation and editing from text and images: trailers, cutscenes, advertising, montage", "llms": "https://docs.dev.runwayml.com/llms.txt", "start": []},
+  {"id": "luma", "name": "Luma", "kind": "video", "aliases": ["luma"], "what": "video and image generation from text and pictures", "llms": "https://docs.lumalabs.ai/llms.txt", "start": []},
+  {"id": "heygen", "name": "HeyGen", "kind": "video", "aliases": ["heygen"], "what": "talking avatars, video translation and presentations for training and marketing", "llms": "https://developers.heygen.com/llms.txt", "start": []},
+  {"id": "inworld", "name": "Inworld", "kind": "npc", "aliases": ["inworld"], "what": "characters and NPC dialogue with voice for games", "llms": "https://docs.inworld.ai/llms.txt", "start": []},
+  {"id": "convai", "name": "Convai", "kind": "npc", "aliases": ["convai"], "what": "talking characters and NPC for Unity, Unreal and web", "llms": "https://docs.convai.com/api-docs/llms.txt", "start": []},
+  {"id": "n8n", "name": "n8n", "kind": "automation", "aliases": ["n8n"], "what": "automation of work between services with AI steps: marketing, sales, documents, data, reports", "llms": "https://docs.n8n.io/llms.txt", "start": []},
+  {"id": "fal", "name": "fal", "kind": "platform", "aliases": ["fal"], "what": "one API to hundreds of image, video, audio and 3D models", "llms": "https://fal.ai/docs/llms.txt", "start": []},
+  {"id": "supabase", "name": "Supabase", "kind": "platform", "aliases": ["supabase"], "what": "database, sign-in and storage for apps and websites, with MCP for agents", "llms": "https://supabase.com/llms.txt", "start": []},
+  {"id": "canva", "name": "Canva", "kind": "design", "aliases": ["canva", "канва"], "what": "design of presentations, social media posts and marketing material; apps and MCP", "llms": "https://www.canva.dev/docs/llms.txt", "start": []},
+  {"id": "figma", "name": "Figma", "kind": "design", "aliases": ["figma", "фигма"], "what": "interface and website design; MCP server passes layouts to an agent", "pages": [
+    ["https://github.com/figma/mcp-server-guide", "Figma MCP server guide", "connect Figma to an agent"]]}
+ ]
+}

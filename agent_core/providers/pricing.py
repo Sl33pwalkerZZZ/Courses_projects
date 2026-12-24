@@ -9,7 +9,7 @@ from ..feasibility import ProofError
 MODEL_DOCUMENTATION = 'https://console.groq.com/docs/model/openai/gpt-oss-20b'
 # (context tokens, input nano-USD/token, output nano-USD/token); checked 2026-12-23.
 PRICES = {'openai/gpt-oss-20b': (131072, 170, 360), 'openai/gpt-oss-120b': (131072, 330, 710),
-          'gpt-4.1-mini': (1047576, 400, 1600)}  # OpenAI; checked 2026-12-24.
+          'gpt-5.4': (1050000, 2500, 15000), 'gpt-4.1-mini': (1047576, 400, 1600)}  # OpenAI; checked 2026-12-24.
 OPENAI_DOCUMENTATION = 'https://developers.openai.com/api/docs/models/'
 
 

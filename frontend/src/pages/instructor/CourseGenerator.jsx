@@ -58,7 +58,7 @@ function DraftLesson({ base, locked, onSaved }) {
     ? <LessonEditor unit={unit} base={base} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); onSaved() }} />
     : <><header className="arch-heading"><h3>{unit.content.title}</h3>{!locked && <Button variant="secondary" onClick={() => setEditing(true)}>{t('architect.studio.editLesson')}</Button>}</header>
       <p className="arch-muted">{t('architect.studio.previewText')}</p><Warnings items={unit.content.warnings} />
-      <LessonBlocks blocks={previewBlocks(unit.content)} sources={unit.sources} version={unit.version} />
+      <LessonBlocks blocks={previewBlocks(unit.content)} sources={unit.sources} media={unit.media} version={unit.version} />
       <AnswerKeys content={unit.content} verification={unit.verification} /><SourceList sources={unit.sources} /></>}</LearningState></section>
 }
 

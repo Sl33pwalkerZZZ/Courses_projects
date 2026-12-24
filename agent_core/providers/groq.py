@@ -128,6 +128,9 @@ class GroqProvider:
     label = 'live'
     endpoint = ENDPOINT
     mvp_models = MVP_MODELS
+    # Bounds of an MVP request; Groq also counts the whole output limit against its per-minute allowance.
+    output_limit, body_limit, response_limit, timeout_limit = 3500, 48000, MAX_RESPONSE_BYTES, 60
+    context_limit = 24000
     extras = {'include_reasoning': False, 'reasoning_effort': 'low', 'service_tier': 'on_demand'}
     capabilities = {'tools': True, 'parallel_tools': False, 'vision': False,
                     'usage': True, 'streaming': False}
@@ -136,12 +139,12 @@ class GroqProvider:
         # policy: an MVP RunPolicy with larger, still bounded structured tool arguments.
         self.max_output, self.max_body, self.max_arguments = 600, 24000, 4000
         if policy is not None:
-            self.max_output, self.max_body, self.max_arguments = policy.max_output, 48000, 40000
+            self.max_output, self.max_body, self.max_arguments = min(policy.max_output, self.output_limit), self.body_limit, 40000
         if not isinstance(api_key, str) or not api_key.strip():
             raise ProviderError('provider_not_configured')
         if model not in ((MODEL,) if policy is None else self.mvp_models):
             raise ProviderError('provider_model_not_approved')
-        if not 0 < timeout <= (25 if policy is None else 60):
+        if not 0 < timeout <= (25 if policy is None else self.timeout_limit):
             raise ValueError('timeout')
         self._key, self.model, self.timeout = api_key, model, timeout
         if transport is None:
@@ -186,9 +189,9 @@ class GroqProvider:
         try:
             with request_deadline(self.timeout):
                 with self._transport(request, timeout=self.timeout) as response:
-                    raw = response.read(MAX_RESPONSE_BYTES + 1)
+                    raw = response.read(self.response_limit + 1)
                     self.window.update(getattr(response, 'headers', None))
-            if len(raw) > MAX_RESPONSE_BYTES:
+            if len(raw) > self.response_limit:
                 raise ProviderError('provider_response_limit')
             result = parse_completion(strict_json(raw), max_arguments=self.max_arguments, forced=bool(must_call))
             if result.output_tokens > max_output:

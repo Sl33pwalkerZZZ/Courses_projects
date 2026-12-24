@@ -40,7 +40,7 @@ class SearchTests(SimpleTestCase):
         configured.enable()
         self.addCleanup(configured.disable)
         self.asked = []
-        for site in search.CATALOGS:
+        for site in ('python', 'blender', 'web', 'unity', 'unreal', 'roblox'):
             search.refresh(site, self.fetch)
         self.asked.clear()
 
@@ -110,6 +110,20 @@ class SearchTests(SimpleTestCase):
             return self.fetch(*args)
         self.assertEqual(search.refresh('roblox', flaky, pause=0), 2)
 
+    def test_tool_catalog_reads_its_parts_and_keeps_the_latest_edition(self):
+        root = 'https://modelcontextprotocol.io'
+        pages = {f'{root}/llms.txt': f'- [Old]({root}/docs/2025-01-01/a.md)\n- [New]({root}/docs/2026-01-01/a.md)\n- [Next]({root}/docs/draft/a.md)\n'
+                                     f'- [Part]({root}/part/llms.txt)\n- [Gone]({root}/gone/llms.txt)\n- [Away](https://evil.example/llms.txt)',
+                 f'{root}/part/llms.txt': f'- [Sound effects]({root}/sound.md): Make a sound'}
+        def fetch(url, *rest):
+            if url not in pages:
+                raise WebError('http_status')
+            return 'text/plain', pages[url].encode()
+        self.assertEqual(search.refresh('mcp', fetch), 2)
+        self.assertEqual(self.urls('MCP sound effects'), [f'{root}/sound'])
+        self.assertEqual(search.refresh('suno', None), 3)  # Listed by hand, no network.
+        self.assertIn('rights', self.urls('Suno commercial licence')[0])
+
     def test_only_missing_or_old_catalogs_are_outdated(self):
-        self.assertEqual(search.outdated(), [])
+        self.assertEqual(search.outdated(), [t['id'] for t in search.TOOLS])  # setUp indexes the program manuals only.
         self.assertEqual(search.outdated(days=-1), list(search.CATALOGS))

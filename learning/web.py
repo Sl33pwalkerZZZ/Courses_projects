@@ -22,7 +22,8 @@ MARKDOWN_COPIES = ('https://docs.unity.com/', 'https://create.roblox.com/docs/')
 # Official documentation and open encyclopedias. Extend via settings, never from model output.
 DEFAULT_DOMAINS = ('docs.python.org', 'docs.blender.org', 'developer.mozilla.org', 'docs.unity.com',
                    'dev.epicgames.com', 'create.roblox.com', 'ru.wikipedia.org',
-                   'kk.wikipedia.org', 'en.wikipedia.org', 'ru.wikibooks.org', 'en.wikibooks.org')
+                   'kk.wikipedia.org', 'en.wikipedia.org', 'ru.wikibooks.org', 'en.wikibooks.org',
+                   'commons.wikimedia.org', 'github.com', 'api.github.com', 'raw.githubusercontent.com')
 
 
 class WebError(Exception):
@@ -30,7 +31,25 @@ class WebError(Exception):
 
 
 def domains():
-    return tuple(getattr(settings, 'LEARNING_WEB_DOMAINS', DEFAULT_DOMAINS))
+    from .toolbox import HOSTS  # Documentation of the reviewed AI tools.
+    return tuple(getattr(settings, 'LEARNING_WEB_DOMAINS', DEFAULT_DOMAINS)) + HOSTS
+
+
+def readme(url):
+    """The project description of a GitHub repository page, or None for any other address."""
+    match = re.fullmatch(r'https://github\.com/([\w.-]+/[\w.-]+)', url)
+    return f'https://raw.githubusercontent.com/{match[1]}/HEAD/README.md' if match else None
+
+
+def markdown_copy(url):
+    """Address of the clean copy of a page, or None when the site has only HTML."""
+    from .toolbox import TOOLS
+    if readme(url):
+        return readme(url)
+    listed = tuple('https://' + urlsplit(t['llms']).hostname + '/' for t in TOOLS if 'llms' in t)
+    if url.startswith(MARKDOWN_COPIES + listed):
+        return url if url.endswith('.md') else url.split('#')[0].rstrip('/') + '.md'
+    return None
 
 
 def allowed_url(url):
@@ -142,10 +161,11 @@ def markdown_page(body):
 
 def fetch_page(url, **network):
     """Return (title, text) of one approved page."""
-    if url.startswith(MARKDOWN_COPIES) and not url.endswith('.md'):
-        url = url.split('#')[0] + '.md'
-    kind, raw = download(url, TEXT_TYPES, MAX_PAGE, **network)
+    repository = readme(url)
+    kind, raw = download(markdown_copy(url) or url, TEXT_TYPES, MAX_PAGE, **network)
     body = raw.decode('utf-8', errors='replace')
+    if repository:
+        return '', markdown_page(re.sub(r'<!--.*?-->|<[^>\n]+>|!\[[^\]]*\]\([^)]*\)', '', body, flags=re.DOTALL))[1]
     if kind == 'text/plain':
         return '', body
     if kind == 'text/markdown':
